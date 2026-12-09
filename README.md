@@ -14,3 +14,4 @@
 - [ADR-002: `protocol/mcp` 与 `protocol/skill` 移动端控制面与端侧桥接契约](./docs/architecture/ADR-002-protocol-mcp-and-skill.md) — 云端重执行 + 移动端轻控制面边界、声明式 Skill 规范、端侧原生能力桥接与 I/O 契约
 - [ADR-003: `protocol/knowledge` 虚拟文件树契约（LLM Wiki → 自进化知识库）](./docs/architecture/ADR-003-protocol-knowledge-llm-wiki.md) — `raw/` 只读层 + `wiki/` 动态嵌套目录树、云端权威与移动端本地缓存/Diff 审批契约
 - [L0 协议层数据契约（`docs/contracts/L0-protocol-models.md`）](./docs/contracts/L0-protocol-models.md) — `protocol/{mcp,skill,knowledge}` 字段级数据模型、值对象与 5 问数据建模规范
+- [L1 身份域契约（`docs/contracts/L1-domain-identity.md`）](./docs/contracts/L1-domain-identity.md) — `domain/identity` 目录架构、阶段状态机、用量配额、隐私主权与原型 I/O 流转
