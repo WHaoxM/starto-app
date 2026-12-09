@@ -40,14 +40,18 @@ All business logic belongs to **6 irreducible domains** under `domain/`. Screens
 External AI standards (MCP, Agent Skills, A2A, and future standards from major AI labs) and knowledge/skill evolution paradigms change rapidly.
 
 - **Cage All External Standards in `protocol/`**: Never leak raw MCP, A2A, or vendor-specific tool schemas into `domain/` or `surface/`. Always wrap them behind thin ports in `protocol/`.
-- **Knowledge Engine Swappability (`protocol/knowledge/`)**:
-  - `domain/memory` MUST only depend on the abstract `KnowledgeEngine` port (`read / proposeChange / commit / rollback / evolve`).
-  - Current baseline implementation: `protocol/knowledge/llm-wiki/` (Markdown LLM Wiki).
-  - Planned evolution target: `protocol/knowledge/evolving-kb/` (self-evolving knowledge base with reflection, confidence updates, and conflict resolution). Upgrading MUST require zero rewrites in `domain/memory` or `surface/`.
+- **Knowledge Engine Swappability (`protocol/knowledge/`, see ADR-003)**:
+  - `domain/memory` MUST only depend on the abstract `KnowledgeTreePort` and `KnowledgeMutationPort` ports (virtual file tree with immutable `raw/` zone and agent-maintained nested `wiki/` zone).
+  - Current baseline implementation: `protocol/knowledge/adapter/llm-wiki/` (Markdown + Frontmatter + `[[WikiLink]]` + `index.md`/`log.md`).
+  - Planned evolution target: `protocol/knowledge/adapter/evolving-kb/` (self-evolving knowledge base with confidence decay, conflict resolution, and Lint reports). Upgrading MUST require zero rewrites in `domain/memory` or `surface/`.
 - **Evolvable Skills (`protocol/skill/`)**:
-  - Support versioned skill definitions, evaluation hooks, and self-improvement proposals.
+  - Support versioned **declarative-only** `SKILL.md` definitions (`agentskills.io` compatible), cloud-evaluated proposals, and rollback. Never download or execute untrusted third-party executable `scripts/` on mobile.
   - **Evolution Loop Governance**: `domain/agent` emits `EvolutionEvent` from real interaction feedback/evals to propose updates to `protocol/skill` and `protocol/knowledge`, but **every persistent write MUST pass through `domain/identity` permission & user-confirmation boundaries**.
+- **Cloud Runtime vs Mobile Control Plane (`protocol/mcp/`, see ADR-002)**:
+  - Heavy MCP execution and scheduled polling run on the cloud backend; mobile `protocol/mcp/` acts as a thin control plane (`CloudMcpControlPort`, `ToolApprovalPort`) plus an on-device native bridge (`DeviceToolBridgePort` / `DeviceToolHandler`, implemented under `infra/device-tools/` for OS calendar, local files, reminders).
+  - Custom Remote MCP (HTTPS Streamable HTTP) MUST be proxied by the cloud and default to read-only.
 
-## 5. Architecture Documentation Maintenance
+## 5. Architecture & Data Contract Documentation Maintenance
 
 - Any change to layer boundaries, domain definitions, or protocol ports MUST be recorded as a new ADR under `docs/architecture/` and reflected in this `AGENTS.md`.
+- Field-level data contracts live under `docs/contracts/` (starting with [`L0-protocol-models.md`](./docs/contracts/L0-protocol-models.md)). All `protocol/` and `domain/` models MUST follow the 5-rule checklist defined there: make illegal states unrepresentable (`sealed interface` / `enum`), use value objects over raw primitives for critical boundaries (`WikiPath`, `HttpsUrl`, `ApprovalToken`, `SemVer`), and keep zero third-party framework/serialization annotations in L0/Domain.

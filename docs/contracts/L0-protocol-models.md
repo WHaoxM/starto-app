@@ -1,0 +1,229 @@
+# L0 Protocol Data Contracts (`protocol/`)
+
+> **定位**：本文档是 `WHaoxM/starto-app` L0 协议层（`protocol/mcp`、`protocol/skill`、`protocol/knowledge`）的**字段级数据模型权威契约**。
+> **关联架构决策**：[ADR-002](../architecture/ADR-002-protocol-mcp-and-skill.md)、[ADR-003](../architecture/ADR-003-protocol-knowledge-llm-wiki.md)
+
+---
+
+## 0. 数据建模硬性规范（5 问 Checklist）
+
+本仓库所有 `protocol/` 与 `domain/` 模型必须遵守以下规范（参考 `android/nowinandroid`、Official MCP SDK、DDD）：
+
+1. **让非法状态无法被表达**：互斥状态或条件必填字段一律使用 `sealed interface`（Kotlin）/ `enum` with associated values（Swift），禁止用多个可空字段拼装。
+2. **零注释依赖**：不允许出现「仅当 `type == X` 时该字段有效」的设计。
+3. **值对象代替裸 `String`**：路径、HTTPS URL、版本号、审批令牌使用零开销值对象（`@JvmInline value class` / `struct`），把校验锁死在构造入口。
+4. **零框架污染**：L0 与 `domain/` 模型**零第三方依赖**，全部不可变（`val`）；JSON 序列化 DTO 与数据库 Entity 一律下沉至 `infra/`。
+5. **扩展优于推翻**：面向未来演进（如 `llm-wiki → evolving-kb`）通过独立可选扩展块（如 `EvolutionMeta?`）接入，不破坏既有字段。
+
+---
+
+## 1. 共享值对象（Value Objects）
+
+```kotlin
+@JvmInline value class HttpsUrl(val value: String) {
+    init { require(value.startsWith("https://")) { "Remote MCP must use HTTPS" } }
+}
+
+@JvmInline value class ApprovalToken(val value: String) {
+    init { require(value.isNotBlank()) }
+}
+
+@JvmInline value class SemVer(val value: String) {
+    init { require(Regex("""^\d+\.\d+\.\d+$""").matches(value)) }
+}
+
+@JvmInline value class WikiPath(val value: String) {
+    init {
+        require(value.startsWith("/raw/") || value.startsWith("/wiki/"))
+        require(!value.contains("..")) { "Path traversal forbidden" }
+    }
+    val zone: KnowledgeZone get() = if (value.startsWith("/raw/")) KnowledgeZone.RAW else KnowledgeZone.WIKI
+    val isWritable: Boolean get() = zone == KnowledgeZone.WIKI
+}
+```
+
+---
+
+## 2. `protocol/mcp/model`
+
+```kotlin
+enum class AuthState { NOT_REQUIRED, UNAUTHORIZED, AUTHORIZED, EXPIRED }
+enum class RiskLevel { LOW, MEDIUM, HIGH }
+
+sealed interface ConnectorTarget {
+    data class CloudManaged(val providerKey: String, val authState: AuthState) : ConnectorTarget
+    data class CloudCustomRemote(val endpoint: HttpsUrl, val authState: AuthState) : ConnectorTarget
+    data class OnDeviceNative(val capabilityKey: String, val osPermissionGranted: Boolean) : ConnectorTarget
+}
+
+data class ToolDescriptor(
+    val name: String,
+    val description: String,
+    val inputSchemaJson: String,
+    val readOnlyHint: Boolean = true
+)
+
+data class ConnectorConfig(
+    val id: String,
+    val name: String,
+    val target: ConnectorTarget,
+    val readOnly: Boolean = true,
+    val enabled: Boolean = false,
+    val tools: List<ToolDescriptor> = emptyList()
+)
+
+data class ToolApprovalRequest(
+    val approvalId: String,
+    val sessionId: String,
+    val connectorId: String,
+    val toolName: String,
+    val summary: String,
+    val argumentsJson: String,
+    val riskLevel: RiskLevel,
+    val expiresAtEpochMs: Long
+)
+
+sealed interface ToolApprovalDecision {
+    val approvalId: String
+    data class Approved(override val approvalId: String, val token: ApprovalToken) : ToolApprovalDecision
+    data class Denied(override val approvalId: String, val reason: String) : ToolApprovalDecision
+}
+
+data class DeviceToolInvocation(
+    val invocationId: String,
+    val toolName: String,
+    val argumentsJson: String,
+    val requiresUserConfirm: Boolean
+)
+
+sealed interface DeviceToolResult {
+    val invocationId: String
+    data class Success(override val invocationId: String, val payloadJson: String) : DeviceToolResult
+    data class PermissionDenied(override val invocationId: String, val missingPermission: String) : DeviceToolResult
+    data class UserRejected(override val invocationId: String) : DeviceToolResult
+    data class Failure(override val invocationId: String, val errorCode: String, val message: String) : DeviceToolResult
+}
+```
+
+---
+
+## 3. `protocol/skill/model`
+
+```kotlin
+enum class SkillSource { SYSTEM_BUILTIN, COMMUNITY, USER_CUSTOM }
+
+data class SkillManifest(
+    val id: String,
+    val name: String,
+    val description: String,
+    val version: SemVer,
+    val source: SkillSource,
+    val enabled: Boolean = true,
+    val tags: Set<String> = emptySet(),
+    val updatedAtEpochMs: Long
+)
+
+data class SkillDocument(
+    val manifest: SkillManifest,
+    val markdownBody: String,                         // 仅允许纯声明式 SOP
+    val references: Map<String, String> = emptyMap(), // 可选静态参考模版
+    val estimatedTokens: Int
+)
+
+data class EvalComparison(
+    val scoreBefore: Double,
+    val scoreAfter: Double,
+    val sampleCount: Int
+)
+
+data class SkillEvolutionProposal(
+    val proposalId: String,
+    val skillId: String,
+    val baseVersion: SemVer,
+    val targetVersion: SemVer,
+    val rationale: String,
+    val eval: EvalComparison? = null,
+    val patchDiff: String,
+    val createdAtEpochMs: Long
+)
+```
+
+---
+
+## 4. `protocol/knowledge/model`
+
+```kotlin
+enum class KnowledgeZone { RAW, WIKI }
+
+data class EvolutionMeta(
+    val confidence: Float,                            // 0.0 ~ 1.0 置信度（预留给 evolving-kb）
+    val freshnessScore: Float,                        // 时效衰减分
+    val conflictCount: Int = 0
+)
+
+sealed interface KnowledgeEntry {
+    val path: WikiPath
+    val name: String
+    val version: Long
+    val updatedAtEpochMs: Long
+
+    data class Folder(
+        override val path: WikiPath,
+        override val name: String,
+        override val version: Long,
+        override val updatedAtEpochMs: Long,
+        val childrenCount: Int
+    ) : KnowledgeEntry
+
+    data class Document(
+        override val path: WikiPath,
+        override val name: String,
+        override val version: Long,
+        override val updatedAtEpochMs: Long,
+        val evolutionMeta: EvolutionMeta? = null
+    ) : KnowledgeEntry
+}
+
+data class KnowledgeDocument(
+    val entry: KnowledgeEntry.Document,
+    val markdownBody: String,
+    val frontmatter: Map<String, String> = emptyMap(),
+    val wikiLinks: Set<WikiPath> = emptySet()
+)
+
+sealed interface TreeMutation {
+    data class CreateFolder(val path: WikiPath) : TreeMutation {
+        init { require(path.isWritable) { "Cannot mutate /raw/ zone" } }
+    }
+    data class CreateDoc(val path: WikiPath, val markdownBody: String, val frontmatter: Map<String, String>) : TreeMutation {
+        init { require(path.isWritable) { "Cannot mutate /raw/ zone" } }
+    }
+    data class UpdateDocDiff(val path: WikiPath, val unifiedDiff: String) : TreeMutation {
+        init { require(path.isWritable) { "Cannot mutate /raw/ zone" } }
+    }
+    data class MoveNode(val from: WikiPath, val to: WikiPath) : TreeMutation {
+        init { require(from.isWritable && to.isWritable) }
+    }
+    data class DeleteNode(val path: WikiPath) : TreeMutation {
+        init { require(path.isWritable) }
+    }
+}
+
+data class KnowledgeProposal(
+    val proposalId: String,
+    val sourceEventId: String?,
+    val summary: String,
+    val mutations: List<TreeMutation>,
+    val conflictHints: List<String> = emptyList(),
+    val createdAtEpochMs: Long
+) {
+    init { require(mutations.isNotEmpty()) { "Proposal must contain at least one mutation" } }
+}
+
+data class KnowledgeRevision(
+    val revisionId: String,
+    val summary: String,
+    val affectedPaths: Set<WikiPath>,
+    val committedAtEpochMs: Long
+)
+```
