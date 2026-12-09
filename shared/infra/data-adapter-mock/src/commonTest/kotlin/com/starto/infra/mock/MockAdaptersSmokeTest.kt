@@ -25,14 +25,19 @@ class MockAdaptersSmokeTest {
         identity.updateFocus(UserFocus("school", "校内破冰", setOf("大创")))
         assertEquals("school", identity.observeSnapshot().first().focus.stageKey)
 
-        // 2. Archive folders & master resume
+        // 2. Archive folders, items & master resume
         assertEquals(6, memory.observeFolders().first().size)
         assertTrue(memory.observeResumeWorkspace().first().masterContent.contains("个人主简历"))
 
-        // 3. Signal brief & optimistic hide
-        assertEquals(1, signal.observeFeed().first().items.size)
-        signal.submitFeedback(SignalFeedback("sig_01", SignalFeedbackReason.NOT_INTERESTED, 1L))
-        assertEquals(0, signal.observeFeed().first().items.size)
+        // 3. Signal briefs (3 school + 3 market) & optimistic hide
+        assertEquals(6, signal.observeFeed().first().items.size)
+        signal.submitFeedback(SignalFeedback("m2", SignalFeedbackReason.NOT_INTERESTED, 1L))
+        assertEquals(5, signal.observeFeed().first().items.size)
+
+        // 3b. Quota reset
+        val resetQuota = identity.resetMonthlyQuota("req_1").getOrThrow()
+        assertEquals(100, resetQuota.remainingPercent)
+        assertEquals(1, resetQuota.availableResetCount)
 
         // 4. WhatsApp-style whole-bubble chat delivery (Loading -> MessageAdded -> Completed)
         val events = agent.sendMessage("main_timeline", "帮我看看这个岗位", emptyList(), "k1").toList()

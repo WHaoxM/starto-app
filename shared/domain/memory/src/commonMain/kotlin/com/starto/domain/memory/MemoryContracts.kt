@@ -56,13 +56,16 @@ data class ResumeWorkspace(
 
 interface ArchiveWorkspacePort {
     fun observeFolders(): Flow<List<ArchiveFolder>>
+    fun observeFolderItems(folderPath: WikiPath): Flow<List<MemoryItem>>
     fun observeUserUnderstanding(): Flow<UserUnderstanding>
     suspend fun updateUserUnderstanding(newContent: String, token: ApprovalToken): Result<KnowledgeRevision>
+    suspend fun rollbackUserUnderstanding(): Result<UserUnderstanding>
     suspend fun createFolder(path: WikiPath, title: String, token: ApprovalToken): Result<ArchiveFolder>
 }
 
 interface ResumeBranchPort {
     fun observeResumeWorkspace(): Flow<ResumeWorkspace>
+    suspend fun updateMasterResume(newContent: String, token: ApprovalToken): Result<KnowledgeRevision>
     suspend fun syncBranchHunkToMaster(branchId: String, hunkId: String, token: ApprovalToken): Result<KnowledgeRevision>
 }
 

@@ -88,9 +88,16 @@ data class IdentitySnapshot(
     val privacy: PrivacyGovernance
 )
 
+data class UsageBreakdownItem(
+    val category: String,
+    val description: String,
+    val usedPercent: Int
+)
+
 interface AuthPort {
     suspend fun requestOtp(phone: String): Result<Unit>
     suspend fun verifyOtp(phone: String, code: String): Result<AuthSession>
+    suspend fun completeOnboarding(nickname: String, agentName: AgentName, focus: UserFocus): Result<IdentitySnapshot>
     suspend fun logout(): Result<Unit>
     suspend fun deleteAccount(): Result<Unit>
 }
@@ -100,6 +107,11 @@ interface IdentityProfilePort {
     suspend fun updateFocus(focus: UserFocus): Result<IdentitySnapshot>
     suspend fun updatePreferences(preferences: AgentPreferences): Result<IdentitySnapshot>
     suspend fun setExposePersonalMcp(enabled: Boolean): Result<IdentitySnapshot>
+}
+
+interface QuotaPort {
+    fun observeUsageBreakdown(): Flow<List<UsageBreakdownItem>>
+    suspend fun resetMonthlyQuota(requestId: String): Result<SubscriptionQuota>
 }
 
 interface ConsentGatePort {

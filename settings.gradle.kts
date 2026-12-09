@@ -35,3 +35,5 @@ include(":shared:infra:data-adapter-mock")
 
 // Android Native UI
 include(":androidApp:designsystem")
+include(":androidApp:surface")
+include(":androidApp:app")
