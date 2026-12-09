@@ -72,9 +72,8 @@ sealed interface MessageOrigin {
     data class ProactiveSuggestion(val category: String) : MessageOrigin
 }
 
-// 消息片段：按交互语义收敛为 4 类正交原语 + 开放扩展口（RichCard 与 ArtifactRef 均复用 L0 protocol/card）
+// 消息片段：按交互语义收敛（不展示思考过程/折叠推理，等待态仅用极简加载动画）
 sealed interface MessagePart {
-    data class Reasoning(val text: String) : MessagePart
     data class MarkdownText(val text: String) : MessagePart
     data class InlineCard(val richCard: RichCard) : MessagePart      // 复用 L0 protocol/card（含 LinkPreview 等）
     data class Artifact(val ref: ArtifactRef) : MessagePart          // 复用 L0 protocol/card（全屏阅读 & 一键入档案）
@@ -111,7 +110,7 @@ data class AgentThreadState(
 )
 
 sealed interface StreamEvent {
-    data class Thinking(val statusText: String) : StreamEvent
+    data object Loading : StreamEvent                                // 极简加载态，不暴露冗长思考过程
     data class TextDelta(val chunk: String) : StreamEvent
     data class PartAdded(val part: MessagePart) : StreamEvent
     data class InterruptRaised(val interrupt: AgentInterrupt) : StreamEvent
