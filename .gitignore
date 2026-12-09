@@ -1,0 +1,20 @@
+# Gradle & Build
+.gradle/
+build/
+**/build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Android / iOS
+*.apk
+*.aab
+*.keystore
+*.jks
+iosApp/Pods/
+iosApp/*.xcworkspace/xcuserdata/
+iosApp/*.xcodeproj/xcuserdata/
