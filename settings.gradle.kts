@@ -29,3 +29,6 @@ include(":shared:domain:signal")
 // L2: Orchestration & Value Network Domains
 include(":shared:domain:agent")
 include(":shared:domain:community")
+
+// Infra: Shared Data Adapters (demoFlavor offline mock)
+include(":shared:infra:data-adapter-mock")
