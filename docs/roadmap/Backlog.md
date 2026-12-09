@@ -8,7 +8,6 @@
 
 | 能力 | 暂缓原因 | 建议触发条件 | 已预留的架构插槽 |
 | --- | --- | --- | --- |
-| **自定义 Remote MCP（URL / JSON 接入）** | 99% 学生用户无配置门槛需求，前期 SSRF/校验 ROI 低 | 出现明显极客/进阶用户诉求 | `protocol/mcp`（`ConnectorTarget.CloudCustomRemote` + `RemoteMcpValidator`） |
 | **桌面小组件（Widget）与灵动岛** | 涉及双端独立进程与共享存储适配，工程成本高 | 主 App 核心留存跑通后 | `surface/widget/` + `infra/storage/`（App Group / DataStore） |
 | **社区经验蒸馏与 SkillPay 商店** | 需先积累足够种子用户与优质经验供给 | 社区内容沉淀达到冷启动阈值 | `domain/community`（`CommunityListing` = `ListingPayload × Pricing`）+ `protocol/skill` |
 | **双边创作者入驻后台 & 站内轻交付室** | 早期种子学长由官方招募，无需重型双边后台 | 跑通首批真实付费单后 | `domain/community`（`CreatorApplication` + `FulfillmentState.HumanEscrow`） |
