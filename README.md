@@ -20,3 +20,4 @@
 - [L1 信号域契约（`docs/contracts/L1-domain-signal.md`）](./docs/contracts/L1-domain-signal.md) — `domain/signal` 定时巡检控制面、高信噪比情报流、线索投喂与负反馈闭环
 - [L2 Agent 域契约（`docs/contracts/L2-domain-agent.md`）](./docs/contracts/L2-domain-agent.md) — `domain/agent` 流式会话、挂起中断（`AgentInterrupt`）、可扩展消息片段与 `EvolutionEvent` 闭环
 - [L2 社区与价值网络域契约（`docs/contracts/L2-domain-community.md`）](./docs/contracts/L2-domain-community.md) — `domain/community` 经验蒸馏、SkillPay、双边认证内循环与站内担保履约闭环
+- [MVP 范围与演进 Backlog（`docs/roadmap/MVP-and-Backlog.md`）](./docs/roadmap/MVP-and-Backlog.md) — v1.0 必留 5 根承重柱、Post-MVP 分阶段 Backlog 触发条件与 Anti-Goals
