@@ -16,3 +16,4 @@
 - [L0 协议层数据契约（`docs/contracts/L0-protocol-models.md`）](./docs/contracts/L0-protocol-models.md) — `protocol/{mcp,skill,knowledge}` 字段级数据模型、值对象与 5 问数据建模规范
 - [L1 身份域契约（`docs/contracts/L1-domain-identity.md`）](./docs/contracts/L1-domain-identity.md) — `domain/identity` 目录架构、阶段状态机、用量配额、隐私主权与原型 I/O 流转
 - [L1 记忆域契约（`docs/contracts/L1-domain-memory.md`）](./docs/contracts/L1-domain-memory.md) — `domain/memory` 目录架构、嵌套档案树、唯一主简历 + JD 分支 Diff 与云端/本地存储边界
+- [L1 信号域契约（`docs/contracts/L1-domain-signal.md`）](./docs/contracts/L1-domain-signal.md) — `domain/signal` 定时巡检控制面、高信噪比情报流、线索投喂与负反馈闭环
