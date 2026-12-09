@@ -58,12 +58,7 @@ data class WatchRoutine(
     val lastRunSummary: String? = null           // 如「今天没有变化」或「新增 2 个岗位」
 )
 
-// 2. 单条高信噪比情报
-data class SignalHighlight(
-    val title: String,                           // 如「岗位匹配点」「待补齐一项」
-    val detail: String
-)
-
+// 2. 单条高信噪比情报（内容区直接复用 L0 protocol/card 的 RichCard）
 data class SignalSourceRef(
     val label: String,                           // 如「学院通知 · 今早 08:02」
     val url: HttpsUrl? = null                    // 可选原文链接
@@ -73,13 +68,8 @@ data class SignalBrief(
     val id: String,
     val track: SignalTrack,
     val trustLevel: TrustLevel,
-    val title: String,
-    val relevanceSummary: String,                // 为什么与你相关
-    val tags: List<String> = emptyList(),
-    val highlights: List<SignalHighlight> = emptyList(),
+    val card: RichCard,                          // 可视化积木卡片（支持步骤/KPI/对照表/进度条等）
     val source: SignalSourceRef,
-    val actionLabel: String,                     // 如「对照我的经历看看」
-    val suggestedPrompt: String? = null,         // 点击后带入 domain/agent 对话
     val fetchedAtEpochMs: Long
 )
 
