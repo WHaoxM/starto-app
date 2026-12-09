@@ -102,6 +102,17 @@ infra/
 | **声明式 Skill 安装与编辑**<br>（`SkillCatalogPort`） | 社区/用户编写的 `SKILL.md` 文本或 `skillId` | 1. `SkillMarkdownParser` 解析 Frontmatter 与 Token 上限<br>2. `DeclarativeSkillGuard` 拦截可执行脚本与注入风险<br>3. 同步至云端生效（`demoFlavor` 下写入本地 Mock） | `SkillManifest` + `SkillDocument` |
 | **自进化提案审阅与落盘**<br>（`SkillEvolutionPort`） | 云端基于交互评测生成的 `SkillEvolutionProposal`（含 `evalScore` 与 `patchDiff`） | 1. 经 `domain/identity` 呈现 Diff 与评分对比供用户确认<br>2. 根据用户选择调用 `approve()` / `reject()` / `rollback()` | 生效后的目标 `SkillManifest`（含新版本号与回滚锚点） |
 
+### 3.3 客户端内置端侧 MCP 清单（`ON_DEVICE_NATIVE`，用户自主启停）
+
+| 内置端侧 MCP | 暴露给云端的标准 Tools | 默认状态与权限边界 |
+| --- | --- | --- |
+| **`device.calendar`**（手机系统日历） | `list_events(start, end)`（只读）、`create_event(title, time, note)`（写入需确认） | 默认关闭；开启时申请 OS 日历权限 |
+| **`device.reminders`**（手机本地提醒） | `list_upcoming()`（只读）、`schedule_reminder(title, triggerAt)`（写入需确认） | 默认关闭；开启时申请 OS 通知权限 |
+| **`device.files`**（本地文件选择） | `pick_document(mimeTypes)`（只读，拉起系统选择器，严禁扫描全盘） | 默认开启（基于 SAF / DocumentPicker） |
+| **`device.clipboard`**（剪贴板快读） | `read_text()`（只读，仅在用户明确指示时触发） | 默认关闭（避免系统粘贴隐私弹窗干扰） |
+
+- **明确不做**：通讯录、相册全盘扫描、精确定位。
+
 ---
 
 ## 4. 严格单向依赖拓扑
