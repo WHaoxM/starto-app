@@ -97,8 +97,7 @@ sealed interface ChatMessage {
         override val createdAtEpochMs: Long,
         val origin: MessageOrigin = MessageOrigin.UserReply,
         val parts: List<MessagePart>,
-        val quickActions: List<CardAction> = emptyList(),
-        val isStreaming: Boolean = false
+        val quickActions: List<CardAction> = emptyList()
     ) : ChatMessage
 }
 
@@ -109,12 +108,12 @@ data class AgentThreadState(
     val pendingInterrupt: AgentInterrupt? = null
 )
 
+// 整气泡送达事件（类似 WhatsApp：等待态显示极简 Loading，完成后下发完整气泡/卡片，不做逐字流式吐字）
 sealed interface StreamEvent {
-    data object Loading : StreamEvent                                // 极简加载态，不暴露冗长思考过程
-    data class TextDelta(val chunk: String) : StreamEvent
-    data class PartAdded(val part: MessagePart) : StreamEvent
+    data object Loading : StreamEvent
+    data class MessageAdded(val message: ChatMessage.Assistant) : StreamEvent
     data class InterruptRaised(val interrupt: AgentInterrupt) : StreamEvent
-    data class Completed(val messageId: String) : StreamEvent
+    data class Completed(val runId: String) : StreamEvent
     data class Failed(val errorCode: String, val retryable: Boolean) : StreamEvent
 }
 

@@ -25,7 +25,7 @@
 | --- | --- | --- | --- |
 | AI 正在流式输出时，用户锁屏或切去微信 30 秒后切回 | iOS/Android 后台静默掐断 SSE TCP 连接且不抛错；客户端傻重试 `POST /chat` 会导致云端重复扣费与重复执行 | 拆开「发起任务 `POST /runs`（带 `idempotencyKey`）」与「订阅流 `GET /runs/{id}/events`」；切回前台时携带 `Last-Event-ID: <lastSeq>` 断点续传，客户端强制忽略 `seq <= lastSeq` 的重复帧 | `infra/network/` + `domain/agent/` |
 | 云端 Agent 执行耗时 MCP 工具（如 40 秒无文字输出） | Nginx / 运营商 NAT 网关因连接空闲超时直接断流 | 约定云端每 10~15 秒发送 SSE 注释心跳 `: heartbeat\n\n` 保活；客户端配置读超时 > 2 倍心跳间隔并识别心跳不触发 UI 刷新 | `infra/network/` |
-| 高频 Token 流式吐字渲染 Markdown | 每来 1 个字就全量重解析整段 Markdown，遇到未闭合的 `**加粗**` / 代码块导致界面狂闪、主线程掉帧发烫 | 客户端做 50ms 节流合帧（Batching）；已闭合段落/积木锁定缓存不重绘，仅增量解析末尾未闭合的流式缓冲区 | `surface/chat/` + `designsystem/` |
+| 收到完整长气泡（含 Markdown 表格/代码块/列表） | 主线程直接同步解析超长文本导致滑动瞬间掉帧 | 采用整气泡送达（不做逐字流式吐字），长气泡 AST 解析放后台线程完成并缓存结果，超长气泡默认渐隐折叠 + 「查看更多」全屏展开 | `surface/chat/` + `designsystem/` |
 | AI 流式输出时用户手动上滑翻看历史消息 | 每吐一个字都强制 `scrollToBottom()`，把用户强行拽回底部 | 实现 Smart Auto-Scroll：检测用户手动上滑离开底部阈值后立刻锁定不自动滚动，并在右下角显示 `↓` 回到底部悬浮按钮 | `surface/chat/` |
 | 聊天页弹出软键盘、切换「文字 ↔ 语音 ↔ `+` 号附件面板」 | 输入框与键盘分离、列表被键盘遮挡、切附件面板时高度剧烈闪烁 | 严格使用系统级 `WindowInsets`（Android `imePadding` / iOS `keyboardLayoutGuide`）同步动画；记录历史键盘高度使附件面板等高无缝切换；滑动列表自动收起键盘 | `surface/chat/` |
 | 云端触发 `AgentInterrupt`（写入审批 / 单选澄清卡）时断网或用户狂点「确认」 | 审批状态丢失、重复提交两次 `resume` 导致重复写档案 | `pendingInterrupt` 作为 `AgentThreadState` 一等公民随 Checkpoint 恢复；确认按钮防连点 + 请求带 `interruptId` 幂等键，提交中置灰锁定 | `domain/agent/` + `infra/network/` |
