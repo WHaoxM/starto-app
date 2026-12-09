@@ -90,7 +90,7 @@ starto-native/
 │   ├── storage/                      #   本地数据库与离线缓存
 │   └── data-adapter/                 #   公开 Mock 与私有真实后端唯一分界线
 │       ├── mock/                     #     离线演示实现（demoFlavor）
-│       └── remote/                   #     真实 Flask + LangGraph 后端实现（prodFlavor）
+│       └── remote/                   #     真实云端后端实现（自研通用 Agent 底座 + 垂直运行时封装，prodFlavor）
 │
 ├── designsystem/                     # 【全局视觉原子层】星途美学唯一真相源
 │   ├── token/                        #   暖纸色、阴影、圆角、字号、磨砂与动效曲线

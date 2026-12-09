@@ -9,7 +9,7 @@
 
 ## 1. 背景与核心决策
 
-星途（Starto）的 Agent 底座与重型运行时（Flask + LangGraph）部署在**云端服务器**，而非手机本地。因此，原生移动端在 `protocol/mcp` 与 `protocol/skill` 上的定位不是重型本地执行引擎，而是：
+星途（Starto）的**自研通用 Agent 底座 + 垂直运行时封装**部署在**云端服务器**，而非手机本地。因此，原生移动端在 `protocol/mcp` 与 `protocol/skill` 上的定位不是重型本地执行引擎，而是：
 
 > **云端重执行 + 移动端轻控制面（Control Plane）+ 人类审批门禁（Consent Gate）+ 端侧原生能力桥接（Device Tool Bridge）**
 
@@ -72,7 +72,7 @@ infra/
 │   ├── mock/                          # [demoFlavor] 离线演示实现
 │   │   ├── MockCloudMcpControl        #   模拟托管信息源开关与审批
 │   │   └── MockSkillCatalog           #   模拟社区 Skill 与进化 Diff 提案
-│   └── remote/                        # [prodFlavor] 真实后端实现（对接云端 Flask + LangGraph）
+│   └── remote/                        # [prodFlavor] 真实后端实现（对接云端自研通用 Agent 底座）
 │       ├── RemoteCloudMcpControl      #   调云端 API 管理 MCP 开关、OAuth 换 Token、提交自定义 Remote MCP
 │       ├── RemoteToolApproval         #   通过 SSE 接收审批请求、POST 回传用户决策
 │       └── RemoteSkillService         #   调云端 API 同步 Skill 目录与提交进化提案决策

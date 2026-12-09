@@ -18,7 +18,7 @@
    - `wiki/`（**Agent 与用户共维护的嵌套目录层**）：支持任意嵌套文件夹与 Markdown 文档、`YAML Frontmatter` 与 `[[WikiLink]]` 双向链接；包含 `index.md`（全局内容目录）与 `log.md`（按时间追加的成长变更轨迹）。
    - `schema`（**云端目录规范**）：由云端 Agent 运行时持有，约束目录命名与嵌套深度，防止对话产生碎片化垃圾目录。
 2. **云端权威 + 移动端本地缓存与审批控制面**（延续 ADR-002 原则）：
-   - **云端（Flask + LangGraph）**：持有权威知识库、负责对话归档（Ingest）、检索编译（Query）、定期体检（Lint）并生成变更提案。
+   - **云端（自研通用 Agent 底座 + 垂直运行时封装）**：持有权威知识库、负责对话归档（Ingest）、检索编译（Query）、定期体检（Lint）并生成变更提案。
    - **移动端（`starto-app`）**：维护本地离线只读/草稿缓存（保证 `surface/archive` 秒开与无网可看）、提供目录树浏览与 Markdown 编辑、以及承接云端下发的「档案变更卡片（Diff 审批）」。
 3. **零重构演进插槽（`llm-wiki/` → `evolving-kb/`）**：
    - `domain/memory` 永远只依赖 `protocol/knowledge/port/` 下的抽象端口（`KnowledgeTreePort`、`KnowledgeMutationPort`）。
@@ -69,7 +69,7 @@ protocol/
 ### 3.2 对应的基础设施实现层（`infra/`）
 
 - `infra/data-adapter/mock/`（`demoFlavor`）：提供内存预置的档案文件树与模拟 `KnowledgeProposal`，支持离线演示。
-- `infra/data-adapter/remote/`（`prodFlavor`）：对接云端 Flask + LangGraph 知识库 API，同步目录树、提交用户编辑与审批决策。
+- `infra/data-adapter/remote/`（`prodFlavor`）：对接云端自研通用 Agent 底座知识库 API，同步目录树、提交用户编辑与审批决策。
 - `infra/storage/`：本地加密数据库 / 文件缓存，实现无网秒开与离线草稿暂存。
 
 ---

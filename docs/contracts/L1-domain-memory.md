@@ -114,6 +114,6 @@ data class ResumeWorkspace(
 
 ## 5. 云端 vs 本地存储边界（`infra/` 实现约束）
 
-- **唯一权威真相源**：云端后端（Flask + LangGraph）。
+- **唯一权威真相源**：云端后端（自研通用 Agent 底座 + 垂直运行时封装）。
 - **本地全量加密缓存（`infra/storage/`，Cache-Then-Network）**：`/wiki/` 整棵成长档案树与 Markdown 正文（保证地铁/面试候场无网秒开简历与错题）；离线编辑暂存本地 `PendingDraft`，联网后同步云端。
 - **纯云端（按需拉取，不长驻本地）**：`/raw/` 原始大文件（PDF 原件、语音原音频、外部 AI 记忆大导出包）、向量/图谱索引与后台 Lint 任务。
