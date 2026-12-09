@@ -20,7 +20,7 @@ All business logic belongs to **6 irreducible domains** under `domain/`. Screens
 | **L1** | `domain/signal` | External world perception & noise filtering: campus + web dual-track MCP ingestion, scheduled polling, relevance scoring. |
 | **L2** | `domain/decision` | Career decision computation: skill graphs, job matching, climbing paths, learning priorities, career reports. |
 | **L2** | `domain/agent` | Agent runtime: streaming chat, context budget, tool execution, structured card delivery, and the self-evolution feedback loop (`EvolutionEvent`). |
-| **L2** | `domain/coaching` | Human-in-the-loop mentor collaboration: mentor matching, context handoff briefs, sharing/sprint/coaching fulfillment. |
+| **L2** | `domain/community` | Community distillation, creator-published free/paid Skills (SkillPay), bilateral verification loop, and in-app escrow human service fulfillment. |
 
 ## 3. Strict DAG Dependency Rules (Hard Constraint)
 
