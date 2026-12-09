@@ -53,19 +53,14 @@ sealed interface Provenance {
     data object ManualEdit : Provenance
 }
 
-enum class BuiltinFolderKind { EXPERIENCE, RESUME, WATCHLIST, COLLECTION, MISTAKE, VOICE_NOTE }
-
-sealed interface FolderKind {
-    data class Builtin(val kind: BuiltinFolderKind) : FolderKind
-    data class Custom(val createdByAgent: Boolean) : FolderKind
-}
-
+// 通用档案文件夹（去垂直化：默认 6 个文件夹为初始模板配置，不再写死成硬编码枚举）
 data class ArchiveFolder(
     val path: WikiPath,
     val title: String,
-    val subtitle: String,
-    val kind: FolderKind,
-    val itemCount: Int
+    val subtitle: String = "",
+    val semanticTag: String? = null,             // 可选语义标签，如 "experience" | "resume" | "mistake"
+    val createdByAgent: Boolean = false,
+    val itemCount: Int = 0
 )
 
 data class UserUnderstanding(

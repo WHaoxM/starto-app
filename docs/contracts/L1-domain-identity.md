@@ -62,18 +62,13 @@ sealed interface AuthSession {
     data class Authenticated(val userId: UserId, val maskedPhone: String) : AuthSession
 }
 
-sealed interface CareerStage {
-    data class SchoolIcebreaking(
-        val schoolAndMajor: String?,
-        val topWorry: String? = null
-    ) : CareerStage
-
-    data class MarketSprint(
-        val targetDirections: Set<String>
-    ) : CareerStage {
-        init { require(targetDirections.isNotEmpty()) }
-    }
-}
+// 通用职业焦点（去垂直化：校内破冰 / 市场冲刺 / 考研 / 申博 / 转行均为数据配置，不再写死成封闭枚举）
+data class UserFocus(
+    val stageKey: String,                        // 如 "school" | "market" | "grad_exam"（由云端/产品配置驱动）
+    val stageLabel: String,                      // 展示名，如「校内破冰」「求职冲刺」
+    val targetTags: Set<String> = emptySet(),    // 意向方向/目标标签（支持多选与自定义）
+    val attributes: Map<String, String> = emptyMap() // 可扩展上下文（如 schoolAndMajor、topWorry）
+)
 
 enum class AnalysisTier { LIGHTWEIGHT, DEEP }
 enum class ThemeMode { LIGHT, DARK, SYSTEM }
@@ -120,7 +115,7 @@ data class IdentitySnapshot(
     val session: AuthSession,
     val nickname: String,
     val avatarKey: String,
-    val stage: CareerStage,
+    val focus: UserFocus,
     val preferences: AgentPreferences,
     val quota: SubscriptionQuota,
     val privacy: PrivacyGovernance

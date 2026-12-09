@@ -268,6 +268,7 @@ sealed interface RichBlock {
     data class Quote(val text: String, val citation: String? = null) : RichBlock
     data class Callout(val text: String, val tone: CalloutTone = CalloutTone.INFO) : RichBlock
     data class TagGroup(val tags: List<String>) : RichBlock
+    data class LinkPreview(val url: HttpsUrl, val title: String, val domain: String, val coverImageUrl: HttpsUrl? = null) : RichBlock
     data class Unknown(val fallbackText: String) : RichBlock   // 老版本 App 前向兼容降级兜底
 }
 

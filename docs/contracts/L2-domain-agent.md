@@ -65,11 +65,28 @@ sealed interface AgentInterrupt {
     data class DeviceTool(override val interruptId: String, val invocation: DeviceToolInvocation) : AgentInterrupt
 }
 
-// 消息片段：核心内置 + 开放可扩展 CustomData（永不死板）
+// 消息来源（支持主动任务推送与一键降频/静音）
+sealed interface MessageOrigin {
+    data object UserReply : MessageOrigin
+    data class ProactiveRoutine(val routineId: String, val routineTitle: String) : MessageOrigin
+    data class ProactiveSuggestion(val category: String) : MessageOrigin
+}
+
+// 重型独立产物引用（全屏沉浸阅读，并支持一键「存入成长档案」触发 KnowledgeProposal）
+data class ArtifactRef(
+    val artifactId: String,
+    val title: String,
+    val summary: String,
+    val artifactType: String,                    // 如 "report" | "resume_diff" | "interview_review"（配置化，不写死枚举）
+    val readMinutes: Int? = null
+)
+
+// 消息片段：按交互语义收敛为 4 类正交原语 + 开放扩展口（永不按 UI 长相膨胀）
 sealed interface MessagePart {
     data class Reasoning(val text: String) : MessagePart
     data class MarkdownText(val text: String) : MessagePart
-    data class Card(val richCard: RichCard) : MessagePart
+    data class InlineCard(val richCard: RichCard) : MessagePart      // 复用 L0 protocol/card（含 LinkPreview 等）
+    data class Artifact(val ref: ArtifactRef) : MessagePart          // 重内容入口卡 → 全屏阅读 & 一键入档案
     data class ToolStatus(val toolName: String, val summary: String) : MessagePart
     data class CustomData(val type: String, val payloadJson: String) : MessagePart
 }
@@ -88,7 +105,9 @@ sealed interface ChatMessage {
     data class Assistant(
         override val id: String,
         override val createdAtEpochMs: Long,
+        val origin: MessageOrigin = MessageOrigin.UserReply,
         val parts: List<MessagePart>,
+        val quickActions: List<CardAction> = emptyList(),
         val isStreaming: Boolean = false
     ) : ChatMessage
 }
