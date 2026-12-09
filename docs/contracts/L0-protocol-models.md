@@ -278,4 +278,13 @@ data class RichCard(
     val blocks: List<RichBlock>,
     val actions: List<CardAction> = emptyList()
 )
+
+// 重型独立产物引用（全屏沉浸阅读，并支持一键「存入成长档案」触发 KnowledgeProposal；供 agent / community / signal 复用）
+data class ArtifactRef(
+    val artifactId: String,
+    val title: String,
+    val summary: String,
+    val artifactType: String,                    // 数据驱动，如 "report" | "resume_diff" | "interview_review"
+    val readMinutes: Int? = null
+)
 ```

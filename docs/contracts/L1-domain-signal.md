@@ -4,14 +4,14 @@
 > **与 `protocol/mcp` 的清晰分界**：
 > - `protocol/mcp`（L0 管道层）负责连接器开关、OAuth 授权、自定义 Remote MCP 校验与工具审批；
 > - `domain/signal`（L1 感知与降噪域）**绝不重复封装 MCP 连接器**，只负责「盯盘巡检任务管理、滤出的高信噪比情报、人机协作线索投喂与负反馈调优」。
-> **依赖规则**：仅可依赖 L0 `protocol/` 值对象（如 `HttpsUrl`）与 L1 `domain/identity`（`CareerStage`），严禁依赖 `domain/memory` 或任何 L2/L3 模块。
+> **依赖规则**：仅可依赖 L0 `protocol/` 值对象（如 `HttpsUrl`）与 L1 `domain/identity`（`UserFocus`），严禁依赖 `domain/memory` 或任何 L2/L3 模块。
 
 ---
 
 ## 1. 不可约职责（3 大核心板块）
 
 1. **云端定时巡检控制面（Watch Routines）**：管理后台周期任务（如早间岗位雷达、周五晚盘点收藏、两周一次简历对账）的启停、频率与手动触发。
-2. **高信噪比情报流（Signal Briefs）**：消费云端降噪后的少量高价值情报，附带可信度分层与干净的来源链接（`SignalSourceRef`），按 `CareerStage` 自动排校内/全网主辅顺序。
+2. **高信噪比情报流（Signal Briefs）**：消费云端降噪后的少量高价值情报，附带可信度分层与干净的来源链接（`SignalSourceRef`），按 `UserFocus` 自动排校内/全网主辅顺序。
 3. **人机协作与负反馈闭环（Clue Intake & Feedback）**：支持用户主动投喂校园墙/私群线索；支持对情报卡片提交负反馈（`目标不符 / 信息有误 / 不感兴趣`）并立即乐观隐藏，反哺云端降噪权重。
 
 ---
@@ -26,7 +26,7 @@ domain/signal/                         # 【L1 感知与降噪域】零第三方
 │   └── SignalFeedback                 #   负反馈（ADJUST / IRRELEVANT / INACCURATE / NOT_INTERESTED）
 │
 ├── policy/                            # 纯本地展示规则（无 IO、100% 可单测）
-│   └── TrackPriorityPolicy            #   按 domain/identity 的 CareerStage 决定校内脉络 vs 全网信号的主辅排序
+│   └── TrackPriorityPolicy            #   按 domain/identity 的 UserFocus 决定校内脉络 vs 全网信号的主辅排序
 │
 └── port/                              # 向上暴露给 L2 / surface/today & hub 的端口
     ├── SignalFeedPort                 #   拉取今日情报流（本地缓存优先）、乐观隐藏与提交负反馈
@@ -98,5 +98,5 @@ data class SignalFeedback(
 - **移动端本地做（轻缓存与控制面）**：
   1. `infra/storage/` 缓存最近一轮 `SignalFeedSnapshot`（打开「今日」秒开不白屏）；
   2. 提交 `SignalFeedback` 时本地乐观隐藏卡片，异步回传云端；
-  3. 按 `CareerStage` 执行 `TrackPriorityPolicy` 排序；
+  3. 按 `UserFocus` 执行 `TrackPriorityPolicy` 排序；
   4. 提交巡检任务开关与校园线索投喂。

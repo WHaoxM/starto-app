@@ -35,7 +35,7 @@ flowchart BT
     subgraph L2["L2 智能编排与计算域 (消费 L1)"]
         DEC["decision\n图谱匹配与路径计算"]
         AG["agent\n运行时 · 上下文预算 · 进化闭环"]
-        COA["coaching\n真人学长协作与履约"]
+        COA["community\n社区经验蒸馏 · SkillPay · 站内履约"]
     end
 
     subgraph L3["L3 呈现层 (surface/) — 随时改版不伤下层"]
@@ -83,7 +83,7 @@ starto-native/
 │   ├── signal/                       #   [L1] 双轨信息源巡检、降噪过滤与命中归因
 │   ├── decision/                     #   [L2] 能力图谱、岗位匹配、攀岩路径、发展报告
 │   ├── agent/                        #   [L2] 流式引擎、上下文预算、EvolutionEvent 进化闭环
-│   └── coaching/                     #   [L2] 真人学长匹配、交接简述与陪跑履约
+│   └── community/                    #   [L2] 社区经验蒸馏、SkillPay、双边认证内循环与站内担保履约
 │
 ├── infra/                            # 【基础设施层】纯技术实现
 │   ├── network/                      #   HTTP 客户端、SSE 流式通道、鉴权拦截

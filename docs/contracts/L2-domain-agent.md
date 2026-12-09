@@ -72,21 +72,12 @@ sealed interface MessageOrigin {
     data class ProactiveSuggestion(val category: String) : MessageOrigin
 }
 
-// 重型独立产物引用（全屏沉浸阅读，并支持一键「存入成长档案」触发 KnowledgeProposal）
-data class ArtifactRef(
-    val artifactId: String,
-    val title: String,
-    val summary: String,
-    val artifactType: String,                    // 如 "report" | "resume_diff" | "interview_review"（配置化，不写死枚举）
-    val readMinutes: Int? = null
-)
-
-// 消息片段：按交互语义收敛为 4 类正交原语 + 开放扩展口（永不按 UI 长相膨胀）
+// 消息片段：按交互语义收敛为 4 类正交原语 + 开放扩展口（RichCard 与 ArtifactRef 均复用 L0 protocol/card）
 sealed interface MessagePart {
     data class Reasoning(val text: String) : MessagePart
     data class MarkdownText(val text: String) : MessagePart
     data class InlineCard(val richCard: RichCard) : MessagePart      // 复用 L0 protocol/card（含 LinkPreview 等）
-    data class Artifact(val ref: ArtifactRef) : MessagePart          // 重内容入口卡 → 全屏阅读 & 一键入档案
+    data class Artifact(val ref: ArtifactRef) : MessagePart          // 复用 L0 protocol/card（全屏阅读 & 一键入档案）
     data class ToolStatus(val toolName: String, val summary: String) : MessagePart
     data class CustomData(val type: String, val payloadJson: String) : MessagePart
 }

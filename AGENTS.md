@@ -27,7 +27,7 @@ All business logic belongs to **6 irreducible domains** under `domain/`. Screens
 1. **Zero Circular Dependencies**:
    - `protocol/` (L0) depends on **nothing**.
    - L1 domains (`identity`, `memory`, `signal`) may depend on `protocol/` (and `memory`/`signal` may depend on `identity`), **never on each other** and **never on L2**.
-   - L2 domains (`decision`, `agent`, `coaching`) consume L1 domains and `protocol/`.
+   - L2 domains (`decision`, `agent`, `community`) consume L1 domains and `protocol/`.
    - `surface/` (L3) consumes `domain/` and `designsystem/`; **never** directly imports `protocol/` adapters or `infra/` network/storage implementations.
    - `app/` is the only composition root (DI, navigation, flavor binding).
 2. **Component Colocation Rule**:

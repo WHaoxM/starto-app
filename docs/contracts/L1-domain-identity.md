@@ -24,7 +24,7 @@ domain/identity/
 ├── model/                             # 纯不可变数据模型与值对象
 │   ├── IdentityValueObjects           #   UserId、AgentName(1..12字)、DailyTime(HH:mm)
 │   ├── AuthSession                    #   sealed：LoggedOut | Onboarding(step) | Authenticated(maskedPhone)
-│   ├── CareerStage                    #   sealed：SchoolIcebreaking(school, worry) | MarketSprint(dirs)
+│   ├── UserFocus                      #   通用职业焦点（stageKey、stageLabel、targetTags、attributes，去垂直化）
 │   ├── AgentPreferences               #   agentName、analysisTier、dailyBriefTime、pushSwitches、theme
 │   ├── SubscriptionQuota              #   planName、expiresAt、remainingPercent、resetCount、invitedCount
 │   ├── PrivacyGovernance              #   exposePersonalMcp、mentorStripRules、ActionCategory、ConsentMode、ConsentVerdict
@@ -129,7 +129,7 @@ data class IdentitySnapshot(
 | 能力链路 | 输入源（Inputs） | 处理过程（Process） | 输出源 / 消费方（Outputs） |
 | --- | --- | --- | --- |
 | **认证与引导初始化** | `login` / `otp` / `onb` 4 步引导 | 校验 OTP、初始化默认 `AgentPreferences` 与保守 `PrivacyGovernance`，推进 `AuthSession` 状态机 | `app/`（全局路由）、`surface/today` & `chat` |
-| **阶段一键互切** | `settings` / `today` 切换按钮、或 `domain/agent` 里程碑提议 | `StageTransitionPolicy` 校验并更新 `CareerStage`，广播 `IdentitySnapshot` | `domain/signal`（切信息源组）、`domain/decision`（重算路径）、`domain/agent`（切上下文） |
+| **阶段一键互切** | `settings` / `today` 切换按钮、或 `domain/agent` 里程碑提议 | `StageTransitionPolicy` 校验并更新 `UserFocus`，广播 `IdentitySnapshot` | `domain/signal`（切信息源组）、`domain/agent`（切上下文） |
 | **用量与邀请重置** | `usageScr` / `inviteScr`、云端计费回执 | `InviteMilestonePolicy` 计算 2/5/8/13/19 人档位重置额度，执行重置 | `domain/agent`（控制分析档位与上下文预算）、`surface/settings` |
 | **写入/进化审批门禁** | `domain/agent`、`domain/memory` 发起的写操作请求 | `ConsentEvaluator` 判定放行/弹窗/拦截；用户确认后签发 `ApprovalToken` | `protocol/{mcp,skill,knowledge}`（凭令牌落盘）、`surface/chat`（渲染审批卡） |
-| **隐私与学长脱敏** | `privacySheet` 配置、`domain/coaching` 交接请求 | 输出脱敏规则集（隐藏手机号与学校）与个人 MCP 暴露状态 | `domain/coaching`（安全生成学长交接简述）、云端个人 MCP 开关 |
+| **隐私与脱敏交接** | `privacySheet` 配置、`domain/community` 交接请求 | 输出脱敏规则集（隐藏手机号与学校）与个人 MCP 暴露状态 | `domain/community`（安全生成脱敏交接简述）、云端个人 MCP 开关 |

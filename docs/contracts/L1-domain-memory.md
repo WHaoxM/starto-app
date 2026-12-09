@@ -23,7 +23,7 @@
 domain/memory/                         # 【L1 基础事实域】仅依赖 protocol/knowledge + domain/identity
 ├── model/                             # 纯不可变业务模型（零框架/序列化依赖）
 │   ├── Provenance                     #   强类型来源溯源（FromResume / FromConversation / FromCollection / FromMockInterview / FromVoiceNote / ManualEdit）
-│   ├── ArchiveFolder                  #   档案文件夹（BuiltinFolderKind 6 大类 + Custom 动态文件夹）
+│   ├── ArchiveFolder                  #   通用档案文件夹（WikiPath + 可选 semanticTag + createdByAgent，去垂直化）
 │   ├── MemoryItem                     #   单条档案资产（关联 WikiPath、Provenance、状态标签）
 │   ├── UserUnderstanding              #   「我对你的了解」叙事画像 + 回滚锚点
 │   ├── ResumeWorkspace                #   MasterResume + ResumeBranch(增量 Diff 列表 + 投递状态)
@@ -103,7 +103,7 @@ data class ResumeWorkspace(
 | **档案浏览与动态建目录** | `surface/archive` 操作、云端 Agent 新建文件夹/文档提案 | 经 `KnowledgeTreePort` 读本地缓存/云端树；写操作经 `domain/identity` 门禁后走 `KnowledgeMutationPort` | `surface/archive`、`domain/agent` |
 | **主简历与 JD 分支同步** | 编辑主简历、对话派生 JD 分支、点击「同步回主简历」 | `ResumeReconcilePolicy` 计算增量 Diff 与经历库差异，产出待确认提案并保留回滚锚点 | `surface/archive`、`surface/today`（版本同步提示卡） |
 | **素材入库与消化** | 上传 PDF、粘贴外部 AI 记忆、随手丢链接/语音 | 原文只读存入 `/raw/`，云端消化提取要点后生成 `/wiki/` 写入提案 | `domain/memory`（`saved` / `exp`）、`surface/today` |
-| **脱敏上下文供给** | `domain/decision`、`domain/agent`、`domain/coaching` 读取请求 | 按需读取 `KnowledgeTreePort`；`coaching` 请求须经 `MentorRedactionPolicy` 脱敏 | `domain/decision`、`domain/coaching` |
+| **脱敏上下文供给** | `domain/agent`、`domain/community` 读取请求 | 按需读取 `KnowledgeTreePort`；`community` 交接请求须经 `MentorRedactionPolicy` 脱敏 | `domain/agent`、`domain/community` |
 
 ---
 
