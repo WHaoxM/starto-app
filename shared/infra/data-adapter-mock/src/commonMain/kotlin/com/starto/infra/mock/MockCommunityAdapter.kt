@@ -60,17 +60,20 @@ class MockCommunityAdapter : CommunityCatalogPort, CreatorStudioPort, InAppFulfi
                 pricing = Pricing.Paid(priceCents = 1990, channel = PaymentChannel.APPLE_IAP),
                 publishedAtEpochMs = 1796800000000L
             ),
-            // 3. 站内担保真人 1v1 服务（7~14 天实战项目包）
+            // 3. 站内担保真人 1v1 服务（7~14 天实战项目包 — 同时投影到设置页推荐横幅）
             CommunityListing(
                 listingId = "lst_srv_01",
                 creator = mentorLin,
-                title = "7~14 天实战项目包 & 真人学长异步点评",
+                title = "7~14 天实战项目包，\n配一位真人学长",
+                subtitle = "可选 · 单独购买 · 不含在订阅内",
                 tags = setOf("实战项目", "真人学长"),
                 payload = ListingPayload.HumanService(
                     serviceType = "sprint_project",
                     deliverySpec = "1 个 7~14 天可跑通的小型真实课题 + 同方向学长 2 次异步点评（交接简述脱敏不含手机号与学校）"
                 ),
                 pricing = Pricing.Paid(priceCents = 29900, channel = PaymentChannel.WECHAT_PAY_SDK),
+                cover = MediaRef.Bundled("mentor_banner"),
+                featured = true,
                 publishedAtEpochMs = 1796800000000L
             )
         )

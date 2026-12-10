@@ -18,6 +18,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.starto.android.designsystem.asset.StartoIcon
+import com.starto.android.designsystem.asset.StartoVectorIcon
+import com.starto.android.designsystem.component.StartoCircleIconButton
 import com.starto.android.designsystem.component.StartoPillButton
 import com.starto.android.designsystem.component.StartoSegmentedControl
 import com.starto.android.designsystem.component.StartoVeilCard
@@ -45,6 +53,8 @@ fun SettingsScreen(
     quotaPort: QuotaPort,
     cloudMcpControlPort: CloudMcpControlPort,
     skillCatalogPort: SkillCatalogPort,
+    communityCatalogPort: com.starto.domain.community.CommunityCatalogPort,
+    onOpenCommunity: () -> Unit,
     onBack: () -> Unit
 ) {
     var route by remember { mutableStateOf<SettingsRoute>(SettingsRoute.Root) }
@@ -55,9 +65,11 @@ fun SettingsScreen(
             authPort = authPort,
             identityProfilePort = identityProfilePort,
             quotaPort = quotaPort,
+            communityCatalogPort = communityCatalogPort,
             onOpenMcpSkill = { route = SettingsRoute.McpAndSkill },
             onOpenUsage = { route = SettingsRoute.UsageDetail },
             onOpenInvite = { route = SettingsRoute.InviteFriends },
+            onOpenCommunity = onOpenCommunity,
             onBack = onBack
         )
         SettingsRoute.McpAndSkill -> McpAndSkillScreen(
@@ -84,91 +96,259 @@ private fun SettingsRootView(
     authPort: AuthPort,
     identityProfilePort: IdentityProfilePort,
     quotaPort: QuotaPort,
+    communityCatalogPort: com.starto.domain.community.CommunityCatalogPort,
     onOpenMcpSkill: () -> Unit,
     onOpenUsage: () -> Unit,
     onOpenInvite: () -> Unit,
+    onOpenCommunity: () -> Unit,
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val colors = LocalStartoColors.current
+    val listings by communityCatalogPort.observeListings(null).collectAsState(initial = emptyList())
+    val focusPresets by identityProfilePort.observeFocusPresets().collectAsState(initial = emptyList())
+    val featuredBanner = remember(listings) { listings.firstOrNull { it.featured } }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 66.dp, bottom = 48.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+
+        // Section: 账号
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StartoPillButton(label = "返回", primary = false, onClick = onBack)
-                Text("设置", color = colors.ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif)
-            }
+            Text("账号", color = colors.inkMuted, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp))
         }
 
-        // Subscription & Quota group
         item {
+            val maskedPhone = (identity.session as? AuthSession.Authenticated)?.maskedPhone.orEmpty()
             StartoVeilCard {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(identity.quota.planName, color = colors.ink, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
-                    Text("有效期至 2026-12-30", color = colors.inkMuted, fontSize = 12.5.sp)
-                }
-                Spacer(modifier = Modifier.height(12.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { onOpenUsage() },
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("本月用量", color = colors.inkSecondary, fontSize = 14.sp)
-                    Text("剩余 ${identity.quota.remainingPercent}% ›", color = colors.cobalt, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StartoVectorIcon(icon = StartoIcon.USER, tint = colors.inkMuted, size = 19.dp)
+                        Text(identity.nickname, color = colors.ink, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Text("$maskedPhone  ›", color = colors.inkMuted, fontSize = 14.5.sp)
                 }
-                Spacer(modifier = Modifier.height(6.dp))
-                LinearProgressIndicator(
-                    progress = { identity.quota.remainingPercent / 100f },
-                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)),
-                    color = colors.cobalt,
-                    trackColor = colors.paperSecondary
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StartoPillButton(
-                        label = "立即重置 (${identity.quota.availableResetCount}次)",
-                        primary = false,
-                        enabled = identity.quota.availableResetCount > 0,
-                        onClick = { scope.launch { quotaPort.resetMonthlyQuota("reset_${System.currentTimeMillis()}") } },
-                        modifier = Modifier.weight(1f)
+            }
+        }
+
+        // Prototype cobalt-tinted Invite Friends banner card
+        item {
+            val shape = RoundedCornerShape(StartoRadius.Card)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(
+                        Brush.horizontalGradient(
+                            if (colors.isDark) listOf(Color(0x552E49A6), Color(0x44242A40))
+                            else listOf(Color(0xD6EBF1FF), Color(0xE8FFFFFF))
+                        )
                     )
-                    StartoPillButton(
-                        label = "邀请好友 (${identity.quota.invitedFriendCount}人)",
-                        primary = false,
-                        onClick = onOpenInvite,
-                        modifier = Modifier.weight(1f)
+                    .border(BorderStroke(0.8.dp, colors.glassRim), shape)
+                    .clickable { onOpenInvite() }
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    StartoVectorIcon(icon = StartoIcon.GIFT, tint = colors.cobalt, size = 21.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("邀请好友", color = colors.ink, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text("邀请伙伴，获取重置额度", color = colors.cobalt, fontSize = 12.5.sp)
+                    }
+                }
+                StartoPillButton(
+                    label = "去邀请",
+                    primary = true,
+                    onClick = onOpenInvite
+                )
+            }
+        }
+
+        // Section: 订阅与阶段
+        item {
+            Text("订阅与阶段", color = colors.inkMuted, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
+        }
+
+        item {
+            val expiryLabel = remember(identity.quota.expiresAtEpochMs) {
+                val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                "有效期至 ${sdf.format(java.util.Date(identity.quota.expiresAtEpochMs))}"
+            }
+            val tierLabel = if (identity.preferences.analysisTier == AnalysisTier.DEEP) "深度分析" else "日常轻量"
+            StartoVeilCard {
+                // Row 1: Pro plan
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StartoVectorIcon(icon = StartoIcon.LOCK, tint = colors.inkMuted, size = 18.dp)
+                        Text(identity.quota.planName, color = colors.ink, fontSize = 15.5.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Text(expiryLabel, color = colors.inkMuted, fontSize = 13.5.sp)
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = colors.line)
+
+                // Row 2: Analysis tier
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StartoVectorIcon(icon = StartoIcon.CPU, tint = colors.ink, size = 18.dp)
+                        Text("分析档位", color = colors.ink, fontSize = 15.5.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Text("$tierLabel  ›", color = colors.inkMuted, fontSize = 14.sp)
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = colors.line)
+
+                // Row 3: Monthly usage with mini pill bar
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { onOpenUsage() }.padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StartoVectorIcon(icon = StartoIcon.CHART, tint = colors.ink, size = 18.dp)
+                        Text("本月用量", color = colors.ink, fontSize = 15.5.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("剩余 ${identity.quota.remainingPercent}%", color = colors.inkMuted, fontSize = 13.5.sp)
+                        LinearProgressIndicator(
+                            progress = { identity.quota.remainingPercent / 100f },
+                            modifier = Modifier.width(46.dp).height(5.dp).clip(RoundedCornerShape(999.dp)),
+                            color = colors.ink,
+                            trackColor = colors.line
+                        )
+                        Text("›", color = colors.inkMuted, fontSize = 16.sp)
+                    }
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = colors.line)
+
+                // Row 4: Reset quota
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StartoVectorIcon(icon = StartoIcon.REFRESH, tint = colors.ink, size = 18.dp)
+                        Text("重置用量", color = colors.ink, fontSize = 15.5.sp, fontWeight = FontWeight.Medium)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("可用 ${identity.quota.availableResetCount} 次", color = colors.inkMuted, fontSize = 13.5.sp)
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(StartoRadius.Pill))
+                                .background(if (colors.isDark) Color(0x1FFFFFFF) else Color(0x10161A2B))
+                                .clickable(enabled = identity.quota.availableResetCount > 0) {
+                                    scope.launch { quotaPort.resetMonthlyQuota("reset_${System.currentTimeMillis()}") }
+                                }
+                                .padding(horizontal = 14.dp, vertical = 7.dp)
+                        ) {
+                            Text("立即重置", color = colors.ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Stage segmented switcher card driven purely by focusPresets
+        if (focusPresets.isNotEmpty()) {
+            item {
+                StartoVeilCard {
+                    val selectedIdx = focusPresets.indexOfFirst { it.stageKey == identity.focus.stageKey }.coerceAtLeast(0)
+                    StartoSegmentedControl(
+                        options = focusPresets.map { it.stageLabel },
+                        selectedIndex = selectedIdx,
+                        onSelect = { idx ->
+                            val nextPreset = focusPresets[idx]
+                            scope.launch {
+                                identityProfilePort.updateFocus(nextPreset.copy(attributes = identity.focus.attributes))
+                            }
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "同一个助手，换一批信息来源：校内期接学院与课程，冲刺期接岗位与你的收藏。",
+                        color = colors.inkMuted,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
                     )
                 }
             }
         }
 
-        // Stage segmented switcher
-        item {
-            StartoVeilCard {
-                StartoSegmentedControl(
-                    options = listOf("校内破冰", "市场冲刺"),
-                    selectedIndex = if (identity.focus.stageKey == "school") 0 else 1,
-                    onSelect = { idx ->
-                        val next = if (idx == 0) {
-                            UserFocus("school", "校内破冰", setOf("大创"), identity.focus.attributes)
-                        } else {
-                            UserFocus("market", "求职冲刺", setOf("后端开发", "AI Agent"), identity.focus.attributes)
-                        }
-                        scope.launch { identityProfilePort.updateFocus(next) }
+        // Featured Community/Mentor Hero Banner projected from CommunityListing.featured (zero hardcoded copy)
+        featuredBanner?.let { banner ->
+            item {
+                val bannerShape = RoundedCornerShape(StartoRadius.Card)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(152.dp)
+                        .clip(bannerShape)
+                        .clickable { onOpenCommunity() }
+                ) {
+                    banner.cover?.let { media ->
+                        com.starto.android.designsystem.asset.StartoMediaRefImage(
+                            media = media,
+                            contentDescription = banner.title,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "同一个助手，换一批信息来源：校内期接学院与课程，冲刺期接岗位与你的收藏。",
-                    color = colors.inkMuted,
-                    fontSize = 12.5.sp,
-                    lineHeight = 18.sp
-                )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xB8141826), Color(0x66141826), Color(0x33141826))
+                                )
+                            )
+                    )
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(20.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = banner.title,
+                            color = Color(0xFFFAF7F0),
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = com.starto.android.designsystem.token.StartoSerifFont,
+                            lineHeight = 28.sp
+                        )
+                        if (banner.subtitle.isNotBlank()) {
+                            Text(
+                                text = "${banner.subtitle}  ›",
+                                color = Color(0xDEFAF7F0),
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                }
             }
+        }
+
+        item {
+            Text("连接器与外观", color = colors.inkMuted, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
         }
 
         // Connectors & Personal MCP
@@ -236,6 +416,28 @@ private fun SettingsRootView(
                 onClick = { scope.launch { authPort.logout() } },
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+        }
+
+        // Prototype floating Settings Top Bar with soft warm-paper top fade scrim (#settings::after)
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to colors.paper,
+                        0.72f to colors.paper.copy(alpha = 0.88f),
+                        1.0f to Color.Transparent
+                    )
+                )
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StartoCircleIconButton(icon = StartoIcon.BACK, contentDescription = "返回", onClick = onBack)
+            Text("设置", color = colors.ink, fontSize = 17.5.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(modifier = Modifier.size(40.dp))
         }
     }
 }

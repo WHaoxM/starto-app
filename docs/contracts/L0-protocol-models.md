@@ -288,3 +288,15 @@ data class ArtifactRef(
     val readMinutes: Int? = null
 )
 ```
+
+
+---
+
+## 2026-12-09 正交原语增量更新（零补丁原则）
+
+- **`MediaRef`**：统一跨端媒体引用（`Bundled(key: String)` | `Remote(url: HttpsUrl)`），替代零散图片字段。
+- **`ActionEntry`**：统一可执行动作条目（`id`, `group`, `iconKey`, `title`, `subtitle?`, `intent: ActionIntent`），全 App 复用（灵感抽屉、对话 `+` 菜单、档案弹出菜单、全局搜索）。
+- **`ActionIntent.OpenUrl(url: HttpsUrl)`**：支持系统浏览器外链跳转。
+- **`TextSpan` + `RichBlock.RichText` + `RichBlock.EmbeddedCard`**：支持行内高亮可点击文本与内嵌卡片，Today 晨信直接复用 `RichCard` 渲染，零一次性补丁类。
+- **`RichBlock.LinkPreview`**：新增 `badge: String?` 与 `cover: MediaRef?`。
+- **`ArtifactRef`**：新增 `bodyMarkdown: String = ""`，杜绝阅读器 UI 硬编码报告正文。

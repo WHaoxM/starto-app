@@ -1,0 +1,47 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Top glowing warm-gold 4-point North Star -->
+    <path
+        android:pathData="M54,23 Q55.6,31 63,32.5 Q55.6,34 54,42 Q52.4,34 45,32.5 Q52.4,31 54,23 Z"
+        android:fillColor="#FFEBA945" />
+
+    <!-- Starto peeking dome sprite -->
+    <path android:pathData="M29,82 C29,59 39,47 54,47 C69,47 79,59 79,82 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="48"
+                android:centerY="56"
+                android:gradientRadius="42">
+                <item android:offset="0.0" android:color="#FF5B73C4" />
+                <item android:offset="0.6" android:color="#FF283258" />
+                <item android:offset="1.0" android:color="#FF191F38" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Warm rim highlight -->
+    <path
+        android:pathData="M30,81 C30.5,60 40,48 54,48 C68,48 77.5,60 78,81"
+        android:strokeColor="#99FFF9EC"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round" />
+
+    <!-- Expressive eyes -->
+    <path
+        android:pathData="M43,66a5.2,6.4 0,1 0,10.4 0a5.2,6.4 0,1 0,-10.4 0z"
+        android:fillColor="#FFFCFBF7" />
+    <path
+        android:pathData="M54.6,66a5.2,6.4 0,1 0,10.4 0a5.2,6.4 0,1 0,-10.4 0z"
+        android:fillColor="#FFFCFBF7" />
+    <path
+        android:pathData="M47,65a2.1,2.1 0,1 0,4.2 0a2.1,2.1 0,1 0,-4.2 0z"
+        android:fillColor="#FF141826" />
+    <path
+        android:pathData="M58.6,65a2.1,2.1 0,1 0,4.2 0a2.1,2.1 0,1 0,-4.2 0z"
+        android:fillColor="#FF141826" />
+</vector>

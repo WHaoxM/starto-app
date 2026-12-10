@@ -1,0 +1,67 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="184dp"
+    android:height="48dp"
+    android:viewportWidth="184"
+    android:viewportHeight="48">
+    <!-- Artistic cursive S -->
+    <path
+        android:pathData="M36,12 C28,6 15,9 15,17 C15,24 34,23 33,32 C32,39 19,42 11,37"
+        android:strokeWidth="2.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="28"
+                android:endX="184"
+                android:endY="20">
+                <item android:offset="0.0" android:color="#FF2E49A6" />
+                <item android:offset="0.68" android:color="#FF786262" />
+                <item android:offset="1.0" android:color="#FFC97D16" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Flowing t-a-r-t-o -->
+    <path
+        android:pathData="M48,11 L43,34 C42,38 46,39 51,35 C56,30 62,24 67,24 C71,24 71,30 66,34 C61,38 55,37 57,31 C59,25 67,24 68,29 L67,35 C67,38 72,37 76,32 L81,24 C83,22 87,22 89,25 C85,26 82,30 81,35 C81,38 86,38 92,33 L103,12 L97,34 C96,38 101,39 107,34 C112,29 118,24 125,24 C131,24 132,32 126,36 C120,40 113,36 115,30 C117,24 126,23 131,28 C135,31 141,29 147,25"
+        android:strokeWidth="2.35"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="28"
+                android:endX="184"
+                android:endY="20">
+                <item android:offset="0.0" android:color="#FF2E49A6" />
+                <item android:offset="0.68" android:color="#FF786262" />
+                <item android:offset="1.0" android:color="#FFC97D16" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Sweeping t-crossbar -->
+    <path
+        android:pathData="M39,20 C58,17 86,16 112,18"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="28"
+                android:endX="184"
+                android:endY="20">
+                <item android:offset="0.0" android:color="#FF2E49A6" />
+                <item android:offset="0.68" android:color="#FF786262" />
+                <item android:offset="1.0" android:color="#FFC97D16" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Tiny warm amber star dot -->
+    <path
+        android:pathData="M158,14 L159.7,18.3 L164,20 L159.7,21.7 L158,26 L156.3,21.7 L152,20 L156.3,18.3 Z"
+        android:fillColor="#FFC97D16" />
+</vector>

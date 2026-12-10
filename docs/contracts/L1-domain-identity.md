@@ -133,3 +133,11 @@ data class IdentitySnapshot(
 | **用量与邀请重置** | `usageScr` / `inviteScr`、云端计费回执 | `InviteMilestonePolicy` 计算 2/5/8/13/19 人档位重置额度，执行重置 | `domain/agent`（控制分析档位与上下文预算）、`surface/settings` |
 | **写入/进化审批门禁** | `domain/agent`、`domain/memory` 发起的写操作请求 | `ConsentEvaluator` 判定放行/弹窗/拦截；用户确认后签发 `ApprovalToken` | `protocol/{mcp,skill,knowledge}`（凭令牌落盘）、`surface/chat`（渲染审批卡） |
 | **隐私与脱敏交接** | `privacySheet` 配置、`domain/community` 交接请求 | 输出脱敏规则集（隐藏手机号与学校）与个人 MCP 暴露状态 | `domain/community`（安全生成脱敏交接简述）、云端个人 MCP 开关 |
+
+
+---
+
+## 2026-12-09 增量更新
+
+- `IdentitySnapshot` 新增 `joinedAtEpochMs: Long`（UI 按时间戳格式化陪伴起始日，Domain 不存格式化字符串）。
+- `IdentityProfilePort` 新增 `observeFocusPresets(): Flow<List<UserFocus>>`，所有阶段预设由数据适配器下发，禁止 `surface/` 硬编码具体阶段或标签。

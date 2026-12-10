@@ -20,6 +20,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import com.starto.android.designsystem.asset.StartoLoginBrandHeader
 import com.starto.android.designsystem.asset.StartoSprite
 import com.starto.android.designsystem.asset.StartoWordmark
 import com.starto.android.designsystem.component.StartoChoiceCard
@@ -40,66 +47,139 @@ fun LoginScreen(
 ) {
     val colors = LocalStartoColors.current
     var phone by remember { mutableStateOf("13800130021") }
+    var agreed by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 26.dp, vertical = 28.dp),
+            .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(44.dp))
-        StartoWordmark(fontSizeSp = 36f)
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = "陪你看清职业轨迹的个人 AI 助手",
-            color = colors.inkSecondary,
-            fontSize = 14.5.sp
-        )
+        Spacer(modifier = Modifier.height(78.dp))
+        StartoLoginBrandHeader()
 
         Spacer(modifier = Modifier.weight(1f))
-        StartoSprite(size = 86.dp)
-        Spacer(modifier = Modifier.height(18.dp))
 
-        StartoVeilCard {
-            Text("手机号登录 / 注册", color = colors.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(modifier = Modifier.height(10.dp))
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { if (it.length <= 11) phone = it.filter(Char::isDigit) },
-                placeholder = { Text("输入 11 位手机号", color = colors.inkMuted) },
-                prefix = { Text("+86  ", color = colors.inkSecondary, fontWeight = FontWeight.Medium) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.cobalt,
-                    unfocusedBorderColor = colors.line
+        // Peeking dome sprite sitting cleanly behind the opaque frosted pill input (zero bleed-through)
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            StartoSprite(
+                size = 224.dp,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = 2.dp)
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 116.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Opaque warm-frosted pill phone field (+86 | phone)
+                val pillShape = RoundedCornerShape(StartoRadius.Pill)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .shadow(
+                            elevation = 6.dp,
+                            shape = pillShape,
+                            ambientColor = Color(0x18161A2B),
+                            spotColor = Color(0x18161A2B)
+                        )
+                        .clip(pillShape)
+                        .background(if (colors.isDark) Color(0xFF191D2E) else Color(0xFFFCFBF7))
+                        .border(
+                            BorderStroke(0.8.dp, if (colors.isDark) Color(0x26F1EEE6) else Color(0x24161A2B)),
+                            pillShape
+                        )
+                        .padding(horizontal = 22.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "+86",
+                        color = colors.inkSecondary,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(20.dp)
+                            .background(colors.line)
+                    )
+                    Spacer(modifier = Modifier.width(14.dp))
+                    BasicTextField(
+                        value = phone,
+                        onValueChange = { if (it.length <= 11) phone = it.filter(Char::isDigit) },
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            color = colors.ink,
+                            fontSize = 16.5.sp,
+                            letterSpacing = 1.sp
+                        ),
+                        cursorBrush = SolidColor(colors.amber),
+                        modifier = Modifier.weight(1f),
+                        decorationBox = { inner ->
+                            if (phone.isEmpty()) {
+                                Text("输入 11 位手机号", color = colors.inkMuted, fontSize = 15.5.sp)
+                            }
+                            inner()
+                        }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                StartoPillButton(
+                    label = "获取验证码",
+                    primary = true,
+                    enabled = phone.length == 11 && agreed,
+                    onClick = {
+                        scope.launch {
+                            authPort.requestOtp(phone)
+                            onOtpRequested(phone)
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
                 )
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            StartoPillButton(
-                label = "获取验证码",
-                primary = true,
-                enabled = phone.length == 11,
-                onClick = {
-                    scope.launch {
-                        authPort.requestOtp(phone)
-                        onOtpRequested(phone)
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.clickable { agreed = !agreed },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(16.dp)
+                            .clip(CircleShape)
+                            .background(if (agreed) colors.ink else Color.Transparent)
+                            .border(BorderStroke(1.2.dp, if (agreed) colors.ink else colors.inkMuted), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (agreed) {
+                            Text("✓", color = colors.paper, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
+                    Text(
+                        text = "已阅读并同意 用户协议 与 隐私政策",
+                        color = colors.inkMuted,
+                        fontSize = 12.sp
+                    )
+                }
+            }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = "你的档案与对话仅用于服务你，不会提供给学校、老师或招聘方。",
-            color = colors.inkMuted,
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center,
-            lineHeight = 18.sp
-        )
+        Spacer(modifier = Modifier.height(34.dp))
     }
 }
 

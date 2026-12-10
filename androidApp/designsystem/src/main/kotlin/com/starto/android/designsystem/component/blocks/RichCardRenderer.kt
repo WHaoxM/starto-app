@@ -32,6 +32,15 @@ fun RichCardView(
 ) {
     val colors = LocalStartoColors.current
 
+    if (card.title.isBlank() && card.badge.isNullOrBlank() && card.actions.isEmpty()) {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            card.blocks.forEach { block ->
+                RichBlockView(block = block, onActionClick = onActionClick)
+            }
+        }
+        return
+    }
+
     StartoVeilCard(modifier = modifier) {
         if (!card.badge.isNullOrBlank()) {
             Text(
@@ -43,16 +52,17 @@ fun RichCardView(
             )
         }
 
-        Text(
-            text = card.title,
-            color = colors.ink,
-            fontSize = 19.sp,
-            lineHeight = 26.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Serif
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
+        if (card.title.isNotBlank()) {
+            Text(
+                text = card.title,
+                color = colors.ink,
+                fontSize = 19.sp,
+                lineHeight = 26.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = com.starto.android.designsystem.token.StartoSerifFont
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
         card.blocks.forEachIndexed { index, block ->
             if (index > 0) Spacer(modifier = Modifier.height(10.dp))
@@ -290,18 +300,81 @@ fun RichBlockView(
             }
         }
 
+        is RichBlock.RichText -> {
+            com.starto.android.designsystem.component.editorial.RichTextBlockView(
+                block = block,
+                onActionClick = onActionClick
+            )
+        }
+
+        is RichBlock.EmbeddedCard -> {
+            com.starto.android.designsystem.component.editorial.EmbeddedCardBlockView(
+                block = block,
+                onActionClick = onActionClick
+            )
+        }
+
         is RichBlock.LinkPreview -> {
+            val shape = RoundedCornerShape(22.dp)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(StartoRadius.InnerCard))
-                    .background(colors.paperSecondary)
-                    .clickable { onActionClick(ActionIntent.Navigate(block.url.value)) }
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .clip(shape)
+                    .background(colors.cardSurfaceFallback)
+                    .border(BorderStroke(0.8.dp, colors.line), shape)
+                    .clickable { onActionClick(ActionIntent.OpenUrl(block.url)) }
             ) {
-                Text(text = block.title, color = colors.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(text = block.domain, color = colors.inkMuted, fontSize = 12.sp)
+                block.cover?.let { coverMedia ->
+                    Box(modifier = Modifier.fillMaxWidth().height(132.dp)) {
+                        com.starto.android.designsystem.asset.StartoMediaRefImage(
+                            media = coverMedia,
+                            contentDescription = block.title,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        if (!block.badge.isNullOrBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(12.dp)
+                                    .clip(RoundedCornerShape(StartoRadius.Pill))
+                                    .background(androidx.compose.ui.graphics.Color(0xEBFFFFFF))
+                                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    text = block.badge!!,
+                                    color = androidx.compose.ui.graphics.Color(0xFF161A2B),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = block.title,
+                            color = colors.ink,
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = block.domain,
+                            color = colors.inkMuted,
+                            fontSize = 13.sp,
+                            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text("›", color = colors.inkMuted, fontSize = 20.sp)
+                }
             }
         }
 

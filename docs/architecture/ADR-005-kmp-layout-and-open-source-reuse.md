@@ -78,3 +78,15 @@ starto-app/
 1. **Phase 1（先建内核与轮子）**：搭好 Gradle KMP 根骨架，先完成 `shared/protocol`（L0）和 `shared/domain/*`（L1–L2）纯 Kotlin 代码并跑通 `./gradlew test`。
 2. **Phase 2（独立打磨星途 UI）**：在 `shared/infra/data-adapter/mock/` 灌入原型假数据 → 在 `androidApp/` 独立实现暖纸 `designsystem/`、`RichBlock` 10 种积木与全部 `surface/` 页面，用 `demoFlavor` 在真机上打磨至 WhatsApp 级流畅手感。
 3. **Phase 3（接云端底座与真底层）**：补齐 `shared/infra/data-adapter/remote/`（对接云端自研 Agent 底座）与 `androidApp/platform-infra/`（4 个内置端侧 MCP、ShareActivity、支付 SDK），切 `prodFlavor` 上线。
+
+
+---
+
+## 2026-12-09 跨端公共资产层补充（`assets/`）
+
+为保证 Android（`androidApp/`）与未来 iOS（`iosApp/`）共用同一份图标、图片、字体与设计 Token（Single Source of Truth），仓库根目录新增：
+- `assets/icons/`：58 个从原型无损抽出的双色 SVG 矢量图标；
+- `assets/media/`：5 张原型解码原图（`agent_avatar.jpg`、`mentor_banner.jpg`、`cover_blog.jpg`、`cover_course.jpg`、`task_cover.jpg`）；
+- `assets/fonts/`：裁剪后的思源宋体子集（`noto_serif_sc_bold.otf`，4,064 字，2.04 MB）；
+- `assets/tokens/design-tokens.json`：浅色暖纸 / 深空暗夜双套 Token 定义；
+- `scripts/sync_assets.py`：一键将 `assets/` 同步为 `androidApp/designsystem/src/main/res/{drawable,font}/`（严禁在端侧手绘近似图标）。

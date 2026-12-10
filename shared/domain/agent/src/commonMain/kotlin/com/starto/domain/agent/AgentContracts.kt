@@ -110,6 +110,23 @@ interface AgentChatPort {
     fun resumeInterrupt(threadId: String, interruptId: String, payloadJson: String): Flow<StreamEvent>
 }
 
+enum class JournalKind { ACTIVITY, DIARY }
+
+data class AgentJournalEntry(
+    val id: String,
+    val kind: JournalKind,
+    val createdAtEpochMs: Long,
+    val title: String,
+    val body: String,
+    val intent: com.starto.protocol.card.ActionIntent? = null
+)
+
+interface AgentWorkspacePort {
+    fun observeJournal(): Flow<List<AgentJournalEntry>>
+    fun observeActionEntries(surfaceKey: String): Flow<List<com.starto.protocol.card.ActionEntry>>
+    suspend fun search(query: String, groupFilter: String? = null): List<com.starto.protocol.card.ActionEntry>
+}
+
 interface EvolutionFeedbackPort {
     suspend fun report(event: EvolutionEvent): Result<Unit>
 }

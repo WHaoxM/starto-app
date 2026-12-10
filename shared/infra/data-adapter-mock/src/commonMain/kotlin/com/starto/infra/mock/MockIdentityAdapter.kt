@@ -22,7 +22,7 @@ class MockIdentityAdapter(
             avatarKey = "sprite_default",
             focus = UserFocus(
                 stageKey = "market",
-                stageLabel = "求职冲刺",
+                stageLabel = "市场冲刺",
                 targetTags = setOf("后端开发", "AI Agent"),
                 attributes = mapOf(
                     "schoolAndMajor" to "某某理工学院 · 软件工程",
@@ -78,7 +78,31 @@ class MockIdentityAdapter(
 
     override suspend fun deleteAccount(): Result<Unit> = logout()
 
+    private val focusPresets = MutableStateFlow(
+        listOf(
+            UserFocus(
+                stageKey = "school",
+                stageLabel = "校内破冰",
+                targetTags = setOf("大创", "学科竞赛"),
+                attributes = mapOf(
+                    "description" to "大一到大二，想先弄清课程、竞赛和学长学姐怎么走",
+                    "defaultSource" to "学院竞赛与大创通知"
+                )
+            ),
+            UserFocus(
+                stageKey = "market",
+                stageLabel = "市场冲刺",
+                targetTags = setOf("后端开发", "AI Agent"),
+                attributes = mapOf(
+                    "description" to "大三大四或求职中，想盯岗位、改简历、练面试",
+                    "defaultSource" to "目标公司与岗位动态"
+                )
+            )
+        )
+    )
+
     override fun observeSnapshot(): Flow<IdentitySnapshot> = state.asStateFlow()
+    override fun observeFocusPresets(): Flow<List<UserFocus>> = focusPresets.asStateFlow()
 
     override suspend fun updateFocus(focus: UserFocus): Result<IdentitySnapshot> {
         state.value = state.value.copy(focus = focus)

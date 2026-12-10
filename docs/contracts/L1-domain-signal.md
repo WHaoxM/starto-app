@@ -100,3 +100,11 @@ data class SignalFeedback(
   2. 提交 `SignalFeedback` 时本地乐观隐藏卡片，异步回传云端；
   3. 按 `UserFocus` 执行 `TrackPriorityPolicy` 排序；
   4. 提交巡检任务开关与校园线索投喂。
+
+
+---
+
+## 2026-12-09 增量更新
+
+- `SignalFeedSnapshot` 新增 `digests: Map<SignalTrack, RichCard>`，各阶段晨间简报信直接复用 L0 `RichCard`（`RichBlock.RichText` + `RichBlock.EmbeddedCard`）。
+- `WatchRoutine` 统一早晚报偏好（`#prefSheet`）与定时任务（`#agentScr`）：新增 `scheduleTime: DailyTime`、`prompt: String`、`suggestedTags: List<String>`，并在 `WatchRoutinePort` 新增 `updateRoutine(...)`。

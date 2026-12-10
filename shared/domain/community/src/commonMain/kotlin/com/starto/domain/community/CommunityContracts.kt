@@ -58,9 +58,12 @@ data class CommunityListing(
     val listingId: String,
     val creator: CreatorProfile,
     val title: String,
+    val subtitle: String = "",
     val tags: Set<String>,
     val payload: ListingPayload,
     val pricing: Pricing,
+    val cover: com.starto.protocol.card.MediaRef? = null,
+    val featured: Boolean = false,
     val publishedAtEpochMs: Long
 )
 

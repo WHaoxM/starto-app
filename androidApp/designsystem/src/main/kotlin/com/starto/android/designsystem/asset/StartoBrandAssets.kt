@@ -1,117 +1,52 @@
 package com.starto.android.designsystem.asset
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.starto.android.designsystem.R
 import com.starto.android.designsystem.token.LocalStartoColors
+import com.starto.android.designsystem.token.StartoSerifFont
 
 /**
- * 1:1 Compose Canvas reproduction of the prototype's peeking Starto sprite:
- * top amber 4-point star sparkle + radial indigo dome + warm rim highlight + expressive eyes.
+ * 1:1 extracted prototype peeking Starto sprite (ic_starto_sprite.xml).
+ * Zero hand-drawn Canvas approximations.
  */
 @Composable
 fun StartoSprite(
     modifier: Modifier = Modifier,
-    size: Dp = 64.dp
+    size: Dp = 228.dp
 ) {
-    Canvas(modifier = modifier.size(width = size, height = size * 0.78f)) {
-        val w = this.size.width
-        val h = this.size.height
-        val sx = w / 64f
-        val sy = h / 50f
-
-        // 1. Top 4-point amber star sparkle
-        val starPath = Path().apply {
-            moveTo(32f * sx, 3f * sy)
-            lineTo(33f * sx, 6f * sy)
-            lineTo(36f * sx, 7f * sy)
-            lineTo(33f * sx, 8f * sy)
-            lineTo(32f * sx, 11f * sy)
-            lineTo(31f * sx, 8f * sy)
-            lineTo(28f * sx, 7f * sy)
-            lineTo(31f * sx, 6f * sy)
-            close()
-        }
-        drawPath(starPath, color = Color(0xFFEBA945))
-
-        // 2. Dome body with radial indigo gradient
-        val domePath = Path().apply {
-            moveTo(6f * sx, 50f * sy)
-            cubicTo(6f * sx, 27f * sy, 17f * sx, 15f * sy, 32f * sx, 15f * sy)
-            cubicTo(47f * sx, 15f * sy, 58f * sx, 27f * sy, 58f * sx, 50f * sy)
-            close()
-        }
-        drawPath(
-            path = domePath,
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color(0xD1485B9E),
-                    Color(0xEB1A203A),
-                    Color(0xF70E1120)
-                ),
-                center = Offset(w * 0.44f, h * 0.34f),
-                radius = w * 0.72f
-            )
-        )
-
-        // 3. Soft warm rim highlight
-        val rimPath = Path().apply {
-            moveTo(7f * sx, 49f * sy)
-            cubicTo(7.5f * sx, 27.5f * sy, 18f * sx, 16f * sy, 32f * sx, 16f * sy)
-            cubicTo(46f * sx, 16f * sy, 56.5f * sx, 27.5f * sy, 57f * sx, 49f * sy)
-        }
-        drawPath(
-            path = rimPath,
-            color = Color(0x8CFFF9EC),
-            style = Stroke(width = 1.1f * sx, cap = StrokeCap.Round)
-        )
-
-        // 4. Eyes (warm cream sclera + deep ink pupils)
-        drawOval(
-            color = Color(0xFFFCFBF7),
-            topLeft = Offset((25.5f - 5.2f) * sx, (34f - 6.2f) * sy),
-            size = Size(10.4f * sx, 12.4f * sy)
-        )
-        drawOval(
-            color = Color(0xFFFCFBF7),
-            topLeft = Offset((38.5f - 5.2f) * sx, (34f - 6.2f) * sy),
-            size = Size(10.4f * sx, 12.4f * sy)
-        )
-        drawCircle(
-            color = Color(0xFF141826),
-            radius = 2.0f * sx,
-            center = Offset(25.8f * sx, 33f * sy)
-        )
-        drawCircle(
-            color = Color(0xFF141826),
-            radius = 2.0f * sx,
-            center = Offset(38.8f * sx, 33f * sy)
-        )
-    }
+    Image(
+        painter = painterResource(id = R.drawable.ic_starto_sprite),
+        contentDescription = "星途小灵",
+        contentScale = ContentScale.Fit,
+        modifier = modifier.size(width = size, height = size * (142f / 236f))
+    )
 }
 
 /**
- * Brand serif wordmark 「星途」 with amber 4-point star dot.
+ * Brand serif wordmark 「星 途」 with amber 4-point star dot.
  */
 @Composable
 fun StartoWordmark(
     modifier: Modifier = Modifier,
-    fontSizeSp: Float = 34f
+    fontSizeSp: Float = 36f
 ) {
     val colors = LocalStartoColors.current
     Row(
@@ -120,14 +55,73 @@ fun StartoWordmark(
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Text(
-            text = "星途",
+            text = "星 途",
             color = colors.ink,
             fontSize = fontSizeSp.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Serif,
-            letterSpacing = 3.sp
+            fontWeight = FontWeight.Bold,
+            fontFamily = StartoSerifFont,
+            letterSpacing = 4.sp
         )
-        StartoFourPointStar(size = (fontSizeSp * 0.34f).dp, color = colors.amber, modifier = Modifier.padding(top = 4.dp))
+        StartoFourPointStar(size = (fontSizeSp * 0.28f).dp, color = colors.amber, modifier = Modifier.padding(top = 3.dp))
+    }
+}
+
+/**
+ * 1:1 reproduction of prototype Login brand header:
+ * 「星 途 ✦」 + exact extracted cursive gradient SVG 「Starto ✦」 + two amber dots + tagline.
+ */
+@Composable
+fun StartoLoginBrandHeader(modifier: Modifier = Modifier) {
+    val colors = LocalStartoColors.current
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        StartoWordmark(fontSizeSp = 38f)
+        Spacer(modifier = Modifier.height(6.dp))
+        Image(
+            painter = painterResource(id = R.drawable.ic_starto_wordmark_en),
+            contentDescription = "Starto",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(width = 166.dp, height = 44.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(96.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Canvas(modifier = Modifier.size(4.dp)) { drawCircle(colors.amber.copy(alpha = 0.78f)) }
+            Canvas(modifier = Modifier.size(4.dp)) { drawCircle(colors.amber.copy(alpha = 0.78f)) }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = "你的职业路，有人陪你一起看",
+            color = colors.inkSecondary.copy(alpha = 0.85f),
+            fontSize = 14.sp,
+            letterSpacing = 0.8.sp
+        )
+    }
+}
+
+/**
+ * Circular starry Agent avatar using real synced assets/media/agent_avatar.jpg.
+ */
+@Composable
+fun StartoAgentAvatar(
+    modifier: Modifier = Modifier,
+    size: Dp = 38.dp
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .border(BorderStroke(1.5.dp, Color(0xE6FFFFFF)), CircleShape)
+    ) {
+        StartoMediaImage(
+            mediaKey = "agent_avatar",
+            contentDescription = "阿星头像",
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }
 
@@ -156,36 +150,14 @@ fun StartoFourPointStar(
 }
 
 /**
- * Product-derived subtle star-arc orbital decoration for the Today header (prototype .arc-deco).
+ * 1:1 extracted prototype star-arc orbital decoration for the Today header (ic_starto_star_arc.xml).
  */
 @Composable
 fun StartoStarArc(modifier: Modifier = Modifier) {
-    val colors = LocalStartoColors.current
-    Canvas(modifier = modifier.size(180.dp)) {
-        val w = size.width
-        val h = size.height
-        drawArc(
-            color = colors.cobalt.copy(alpha = 0.16f),
-            startAngle = 110f,
-            sweepAngle = 170f,
-            useCenter = false,
-            topLeft = Offset(w * 0.12f, -h * 0.15f),
-            size = Size(w * 0.95f, h * 0.95f),
-            style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round)
-        )
-        drawArc(
-            color = colors.amber.copy(alpha = 0.22f),
-            startAngle = 125f,
-            sweepAngle = 120f,
-            useCenter = false,
-            topLeft = Offset(w * 0.26f, -h * 0.02f),
-            size = Size(w * 0.72f, h * 0.72f),
-            style = Stroke(width = 1.1.dp.toPx(), cap = StrokeCap.Round)
-        )
-        drawCircle(
-            color = colors.amber.copy(alpha = 0.65f),
-            radius = 3.2.dp.toPx(),
-            center = Offset(w * 0.30f, h * 0.42f)
-        )
-    }
+    Image(
+        painter = painterResource(id = R.drawable.ic_starto_star_arc),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        modifier = modifier.size(196.dp)
+    )
 }

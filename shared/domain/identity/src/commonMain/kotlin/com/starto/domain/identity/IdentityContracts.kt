@@ -82,6 +82,7 @@ data class IdentitySnapshot(
     val session: AuthSession,
     val nickname: String,
     val avatarKey: String,
+    val joinedAtEpochMs: Long = 1795132800000L,
     val focus: UserFocus,
     val preferences: AgentPreferences,
     val quota: SubscriptionQuota,
@@ -104,6 +105,7 @@ interface AuthPort {
 
 interface IdentityProfilePort {
     fun observeSnapshot(): Flow<IdentitySnapshot>
+    fun observeFocusPresets(): Flow<List<UserFocus>>
     suspend fun updateFocus(focus: UserFocus): Result<IdentitySnapshot>
     suspend fun updatePreferences(preferences: AgentPreferences): Result<IdentitySnapshot>
     suspend fun setExposePersonalMcp(enabled: Boolean): Result<IdentitySnapshot>

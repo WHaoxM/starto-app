@@ -72,5 +72,27 @@ object StartoRadius {
     val Pill = 999.dp
 }
 
+/**
+ * Bundled Noto Serif SC editorial font (extracted from assets/fonts/noto_serif_sc_bold.otf).
+ */
+val StartoSerifFont = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(
+        resId = com.starto.android.designsystem.R.font.noto_serif_sc_bold,
+        weight = androidx.compose.ui.text.font.FontWeight.Normal
+    ),
+    androidx.compose.ui.text.font.Font(
+        resId = com.starto.android.designsystem.R.font.noto_serif_sc_bold,
+        weight = androidx.compose.ui.text.font.FontWeight.Medium
+    ),
+    androidx.compose.ui.text.font.Font(
+        resId = com.starto.android.designsystem.R.font.noto_serif_sc_bold,
+        weight = androidx.compose.ui.text.font.FontWeight.SemiBold
+    ),
+    androidx.compose.ui.text.font.Font(
+        resId = com.starto.android.designsystem.R.font.noto_serif_sc_bold,
+        weight = androidx.compose.ui.text.font.FontWeight.Bold
+    )
+)
+
 val LocalStartoColors = staticCompositionLocalOf { StartoLightColors }
 val LocalReduceTransparency = staticCompositionLocalOf { false }

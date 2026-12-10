@@ -128,3 +128,10 @@ data class CommunityOrder(
     val createdAtEpochMs: Long
 )
 ```
+
+
+---
+
+## 2026-12-09 增量更新
+
+- `CommunityListing` 新增 `subtitle: String`、`cover: MediaRef?`、`featured: Boolean`；设置页推荐横幅直接投影 `featured == true` 的商品条目，无需额外补丁类。

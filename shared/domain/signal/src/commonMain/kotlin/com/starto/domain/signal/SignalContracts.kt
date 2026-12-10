@@ -1,5 +1,6 @@
 package com.starto.domain.signal
 
+import com.starto.domain.identity.DailyTime
 import com.starto.protocol.card.RichCard
 import com.starto.protocol.common.HttpsUrl
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +19,9 @@ data class WatchRoutine(
     val id: String,
     val title: String,
     val cadenceLabel: String,
+    val scheduleTime: DailyTime = DailyTime("08:00"),
+    val prompt: String = "",
+    val suggestedTags: List<String> = emptyList(),
     val enabled: Boolean,
     val lastRunSummary: String? = null
 )
@@ -38,6 +42,7 @@ data class SignalBrief(
 
 data class SignalFeedSnapshot(
     val primaryTrack: SignalTrack,
+    val digests: Map<SignalTrack, RichCard> = emptyMap(),
     val items: List<SignalBrief>,
     val updatedAtEpochMs: Long,
     val statusNote: String? = null
@@ -60,6 +65,7 @@ interface SignalFeedPort {
 interface WatchRoutinePort {
     fun observeRoutines(): Flow<List<WatchRoutine>>
     suspend fun setRoutineEnabled(routineId: String, enabled: Boolean): Result<WatchRoutine>
+    suspend fun updateRoutine(routineId: String, prompt: String, scheduleTime: DailyTime, enabled: Boolean): Result<WatchRoutine>
     suspend fun triggerNow(routineId: String): Result<Unit>
 }
 

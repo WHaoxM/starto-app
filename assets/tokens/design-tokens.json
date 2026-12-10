@@ -1,0 +1,29 @@
+{
+  "light": {
+    "paper": "#F6F2EA",
+    "paperSecondary": "#EFE9DD",
+    "ink": "#161A2B",
+    "inkSecondary": "#474D61",
+    "inkMuted": "#878A98",
+    "cobalt": "#2E49A6",
+    "amber": "#C97D16",
+    "sage": "#169873",
+    "danger": "#B5453A"
+  },
+  "dark": {
+    "paper": "#10121C",
+    "paperSecondary": "#191C29",
+    "ink": "#F1EEE6",
+    "inkSecondary": "#B8BAC9",
+    "inkMuted": "#7D8194",
+    "cobalt": "#93AAFA",
+    "amber": "#EBB257",
+    "sage": "#6FD3B2",
+    "danger": "#E58A80"
+  },
+  "radius": {
+    "card": 28,
+    "innerCard": 18,
+    "pill": 999
+  }
+}

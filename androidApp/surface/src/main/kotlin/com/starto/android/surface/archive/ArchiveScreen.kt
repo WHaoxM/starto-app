@@ -16,11 +16,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.CircleShape
+import com.starto.android.designsystem.asset.StartoIcon
+import com.starto.android.designsystem.asset.StartoVectorIcon
+import com.starto.android.designsystem.component.StartoCircleIconButton
 import com.starto.android.designsystem.component.StartoInlineDiff
 import com.starto.android.designsystem.component.StartoPillButton
 import com.starto.android.designsystem.component.StartoVeilCard
@@ -43,6 +51,8 @@ fun ArchiveScreen(
     nickname: String,
     archiveWorkspacePort: ArchiveWorkspacePort,
     resumeBranchPort: ResumeBranchPort,
+    agentWorkspacePort: com.starto.domain.agent.AgentWorkspacePort,
+    onActionIntent: (com.starto.protocol.card.ActionIntent) -> Unit,
     onAskAgent: (String) -> Unit
 ) {
     var route by remember { mutableStateOf<ArchiveRoute>(ArchiveRoute.Root) }
@@ -51,7 +61,9 @@ fun ArchiveScreen(
         ArchiveRoute.Root -> ArchiveRootView(
             nickname = nickname,
             archiveWorkspacePort = archiveWorkspacePort,
+            agentWorkspacePort = agentWorkspacePort,
             onOpenUnderstanding = { route = ArchiveRoute.UserUnderstandingDetail },
+            onActionIntent = onActionIntent,
             onOpenFolder = { folder ->
                 route = if (folder.semanticTag == "resume") {
                     ArchiveRoute.ResumeWorkspaceDetail
@@ -84,74 +96,198 @@ fun ArchiveScreen(
 private fun ArchiveRootView(
     nickname: String,
     archiveWorkspacePort: ArchiveWorkspacePort,
+    agentWorkspacePort: com.starto.domain.agent.AgentWorkspacePort,
     onOpenUnderstanding: () -> Unit,
+    onActionIntent: (com.starto.protocol.card.ActionIntent) -> Unit,
     onOpenFolder: (ArchiveFolder) -> Unit
 ) {
     val understanding by archiveWorkspacePort.observeUserUnderstanding().collectAsState(initial = null)
     val folders by archiveWorkspacePort.observeFolders().collectAsState(initial = emptyList())
+    val menuEntries by agentWorkspacePort.observeActionEntries("archive_menu").collectAsState(initial = emptyList())
     val colors = LocalStartoColors.current
     val scope = rememberCoroutineScope()
+    var showActionMenu by remember { mutableStateOf(false) }
     var showNewFolderDialog by remember { mutableStateOf(false) }
     var newFolderName by remember { mutableStateOf("") }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 126.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Prototype Archive Top Bar: Bold Serif "档案" + circular action menu button (.mem-pop)
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "档案",
+                    color = colors.ink,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = com.starto.android.designsystem.token.StartoSerifFont
+                )
+                Box {
+                    StartoCircleIconButton(
+                        icon = StartoIcon.NEW_FOLDER,
+                        contentDescription = "档案操作",
+                        onClick = { showActionMenu = true }
+                    )
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = showActionMenu,
+                        onDismissRequest = { showActionMenu = false },
+                        containerColor = colors.cardSurfaceFallback
+                    ) {
+                        menuEntries.forEach { entry ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(entry.title, color = colors.ink) },
+                                leadingIcon = {
+                                    StartoVectorIcon(
+                                        icon = com.starto.android.designsystem.asset.resolveStartoIcon(entry.iconKey),
+                                        tint = colors.inkSecondary,
+                                        size = 18.dp
+                                    )
+                                },
+                                onClick = {
+                                    showActionMenu = false
+                                    val intent = entry.intent
+                                    if (intent is com.starto.protocol.card.ActionIntent.Navigate && intent.routeKey == "new_folder") {
+                                        showNewFolderDialog = true
+                                    } else {
+                                        onActionIntent(intent)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Prototype Crown Understanding Hero Card
         understanding?.let { u ->
             item {
                 StartoVeilCard(modifier = Modifier.clickable { onOpenUnderstanding() }) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("♛ 我对${nickname}的了解", color = colors.amber, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
-                        Text("查看 / 编辑 ›", color = colors.inkMuted, fontSize = 12.sp)
+                    StartoVectorIcon(icon = StartoIcon.CROWN, tint = colors.amber, size = 22.dp)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "我对${nickname}的了解",
+                        color = colors.ink,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 21.sp,
+                        fontFamily = com.starto.android.designsystem.token.StartoSerifFont
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    val updatedLabel = remember(u.updatedAtEpochMs) {
+                        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+                        "更新于 ${sdf.format(java.util.Date(u.updatedAtEpochMs))}"
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = updatedLabel,
+                        color = colors.inkMuted,
+                        fontSize = 12.5.sp
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = u.content,
-                        color = colors.ink,
+                        color = colors.inkSecondary,
                         fontSize = 14.5.sp,
-                        lineHeight = 22.sp,
-                        maxLines = 4,
+                        lineHeight = 23.sp,
+                        maxLines = 5,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
 
+        // Prototype Section Header: "全部" + "N 个文件夹"
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("${folders.size} 个档案文件夹（/wiki/）", color = colors.inkMuted, fontSize = 12.5.sp)
-                Text(
-                    text = "+ 新建文件夹",
-                    color = colors.cobalt,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { showNewFolderDialog = true }
-                )
+                Text("全部", color = colors.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("${folders.size} 个文件夹", color = colors.inkMuted, fontSize = 13.sp)
             }
         }
 
+        // Prototype 2-column folder card grid mapped strictly by semanticTag
         items(folders.chunked(2)) { pair ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEach { folder ->
+                    val (icon, tint, softBg) = when (folder.semanticTag) {
+                        "experience" -> Triple(StartoIcon.BRIEFCASE, colors.cobalt, colors.cobaltSoft)
+                        "resume" -> Triple(StartoIcon.DOC, colors.amber, colors.amberSoft)
+                        "watchlist" -> Triple(StartoIcon.TARGET, colors.cobalt, colors.cobaltSoft)
+                        "collection" -> Triple(StartoIcon.BOOKMARK, colors.sage, colors.sageSoft)
+                        "mistake" -> Triple(StartoIcon.BRANCH, colors.amber, colors.amberSoft)
+                        "voice_note" -> Triple(StartoIcon.WAVE, colors.inkSecondary, colors.paperSecondary)
+                        else -> Triple(StartoIcon.FOLDER, colors.cobalt, colors.cobaltSoft)
+                    }
                     StartoVeilCard(
                         modifier = Modifier
                             .weight(1f)
                             .clickable { onOpenFolder(folder) }
                     ) {
-                        Text(folder.title, color = colors.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(folder.subtitle, color = colors.inkSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text("${folder.itemCount} 条 ›", color = colors.cobalt, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(softBg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            StartoVectorIcon(icon = icon, tint = tint, size = 18.dp)
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = folder.title,
+                            color = colors.ink,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = "${folder.itemCount} 条",
+                            color = colors.inkMuted,
+                            fontSize = 12.5.sp
+                        )
                     }
                 }
                 if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+
+        // Prototype dashed-border "+ 新建文件夹" card (.folder.new)
+        item {
+            val dashColor = colors.inkMuted.copy(alpha = 0.36f)
+            val cardShape = RoundedCornerShape(StartoRadius.Card)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(cardShape)
+                    .clickable { showNewFolderDialog = true }
+                    .drawBehind {
+                        drawRoundRect(
+                            color = dashColor,
+                            cornerRadius = CornerRadius(24.dp.toPx(), 24.dp.toPx()),
+                            style = Stroke(
+                                width = 1.2.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
+                            )
+                        )
+                    }
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StartoVectorIcon(icon = StartoIcon.PLUS, tint = colors.inkMuted, size = 16.dp)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("新建文件夹", color = colors.inkMuted, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
     }

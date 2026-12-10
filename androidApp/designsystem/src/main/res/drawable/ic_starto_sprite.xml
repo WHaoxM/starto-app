@@ -1,0 +1,116 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="236dp"
+    android:height="142dp"
+    android:viewportWidth="236"
+    android:viewportHeight="142">
+    <!-- Floating amber crown star glow -->
+    <path android:pathData="M106,18a12,12 0,1 0,24 0a12,12 0,1 0,-24 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="118"
+                android:centerY="18"
+                android:gradientRadius="12">
+                <item android:offset="0.0" android:color="#80EBA945" />
+                <item android:offset="1.0" android:color="#00EBA945" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M118,11l1.5,4.4 4.4,1.5 -4.4,1.5 -1.5,4.4 -1.5,-4.4 -4.4,-1.5 4.4,-1.5z"
+        android:fillColor="#FFEBA945" />
+
+    <!-- Translucent 3D dome body -->
+    <path android:pathData="M22,142 C22,72 64,32 118,32 C172,32 214,72 214,142 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="98"
+                android:centerY="49"
+                android:gradientRadius="165">
+                <item android:offset="0.0" android:color="#E07B93E8" />
+                <item android:offset="0.34" android:color="#EB36467E" />
+                <item android:offset="0.72" android:color="#F51B2240" />
+                <item android:offset="1.0" android:color="#FC101426" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Frosted specular lobe -->
+    <path android:pathData="M22,142 C22,72 64,32 118,32 C172,32 214,72 214,142 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="87"
+                android:centerY="56"
+                android:gradientRadius="92">
+                <item android:offset="0.0" android:color="#57FFFDF8" />
+                <item android:offset="0.55" android:color="#17DCE6FF" />
+                <item android:offset="1.0" android:color="#00FFFDF8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Warm subsurface crown glow -->
+    <path android:pathData="M22,142 C22,72 64,32 118,32 C172,32 214,72 214,142 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="118"
+                android:centerY="38"
+                android:gradientRadius="78">
+                <item android:offset="0.0" android:color="#85FFD27D" />
+                <item android:offset="1.0" android:color="#00F2B857" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Luminous glass rim -->
+    <path
+        android:pathData="M23.5,140 C24,73 65,33.5 118,33.5 C171,33.5 212,73 212.5,140"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="118"
+                android:startY="32"
+                android:endX="118"
+                android:endY="114">
+                <item android:offset="0.0" android:color="#ADFFF9EC" />
+                <item android:offset="0.48" android:color="#33DCE6FF" />
+                <item android:offset="1.0" android:color="#00FFF9EC" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Left tilted eye -->
+    <group
+        android:pivotX="95"
+        android:pivotY="84"
+        android:rotation="-6">
+        <path
+            android:pathData="M76.5,84a18.5,22.5 0,1 0,37 0a18.5,22.5 0,1 0,-37 0z"
+            android:fillColor="#F5FCFBF7" />
+    </group>
+    <!-- Right tilted eye -->
+    <group
+        android:pivotX="141"
+        android:pivotY="84"
+        android:rotation="6">
+        <path
+            android:pathData="M122.5,84a18.5,22.5 0,1 0,37 0a18.5,22.5 0,1 0,-37 0z"
+            android:fillColor="#F5FCFBF7" />
+    </group>
+    <!-- Pupils + white catchlights -->
+    <path
+        android:pathData="M87.8,83a6.2,7.8 0,1 0,12.4 0a6.2,7.8 0,1 0,-12.4 0z"
+        android:fillColor="#FF141826" />
+    <path
+        android:pathData="M94.2,80.2a2.1,2.1 0,1 0,4.2 0a2.1,2.1 0,1 0,-4.2 0z"
+        android:fillColor="#F2FFFFFF" />
+    <path
+        android:pathData="M133.8,83a6.2,7.8 0,1 0,12.4 0a6.2,7.8 0,1 0,-12.4 0z"
+        android:fillColor="#FF141826" />
+    <path
+        android:pathData="M140.2,80.2a2.1,2.1 0,1 0,4.2 0a2.1,2.1 0,1 0,-4.2 0z"
+        android:fillColor="#F2FFFFFF" />
+</vector>

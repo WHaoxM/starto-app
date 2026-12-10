@@ -128,3 +128,11 @@ data class EvolutionEvent(
     val occurredAtEpochMs: Long
 )
 ```
+
+
+---
+
+## 2026-12-09 增量更新
+
+- 新增 `JournalKind { ACTIVITY, DIARY }` 与 `AgentJournalEntry(id, kind, createdAtEpochMs, title, body, intent?)`，统一承载 `#agentScr` 的「动态」与「日记」时间线（零 UI 日期字符串污染）。
+- 新增轻端口 `AgentWorkspacePort`：`observeJournal()`、`observeActionEntries(surfaceKey)`（统一服务 `inspiration` / `chat_plus` / `archive_menu`）、`search(query, groupFilter)`。

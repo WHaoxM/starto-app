@@ -22,6 +22,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import com.starto.android.designsystem.asset.StartoAgentAvatar
+import com.starto.android.designsystem.asset.StartoIcon
+import com.starto.android.designsystem.asset.StartoVectorIcon
 import com.starto.android.designsystem.component.*
 import com.starto.android.designsystem.component.blocks.RichCardView
 import com.starto.android.designsystem.token.LocalStartoColors
@@ -38,17 +47,36 @@ import kotlinx.coroutines.launch
 fun ChatScreen(
     agentName: String,
     agentChatPort: AgentChatPort,
-    onOpenArtifact: (ArtifactRef) -> Unit
+    agentWorkspacePort: AgentWorkspacePort,
+    isImeVisible: Boolean = false,
+    onOpenSettings: () -> Unit,
+    onOpenAgentProfile: () -> Unit = {},
+    onOpenArtifact: (ArtifactRef) -> Unit,
+    onActionIntent: (ActionIntent) -> Unit = {}
 ) {
     val thread by agentChatPort.observeThread("main_timeline").collectAsState(initial = null)
+    val plusEntries by agentWorkspacePort.observeActionEntries("chat_plus").collectAsState(initial = emptyList())
     var input by remember { mutableStateOf("") }
+    var showSearch by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
     var showPlusSheet by remember { mutableStateOf(false) }
     var expandedLongText by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val colors = LocalStartoColors.current
     val listState = rememberLazyListState()
 
-    val messages = thread?.messages.orEmpty()
+    val allMessages = thread?.messages.orEmpty()
+    val messages = remember(allMessages, searchQuery) {
+        if (searchQuery.isBlank()) allMessages
+        else allMessages.filter { msg ->
+            when (msg) {
+                is ChatMessage.User -> msg.text.contains(searchQuery, ignoreCase = true)
+                is ChatMessage.Assistant -> msg.parts.any {
+                    it is MessagePart.MarkdownText && it.text.contains(searchQuery, ignoreCase = true)
+                }
+            }
+        }
+    }
     val isAtBottom by remember {
         derivedStateOf {
             val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -56,10 +84,19 @@ fun ChatScreen(
         }
     }
 
+    var lastMessageCount by remember { mutableIntStateOf(0) }
+
     LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty() && isAtBottom) {
-            listState.animateScrollToItem((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+        if (messages.size > lastMessageCount) {
+            // On initial load with only 1 proactive message (+ Clarify card), keep top of first message visible
+            if (lastMessageCount > 0 || messages.size > 1) {
+                val targetIndex = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(messages.size - 1)
+                if (lastMessageCount == 0 || isAtBottom) {
+                    listState.scrollToItem(targetIndex)
+                }
+            }
         }
+        lastMessageCount = messages.size
     }
 
     fun sendPrompt(text: String) {
@@ -70,245 +107,362 @@ fun ChatScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().padding(bottom = 82.dp)) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(messages, key = { it.id }) { msg ->
-                        when (msg) {
-                            is ChatMessage.User -> {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                    Box(
-                                        modifier = Modifier
-                                            .widthIn(max = 285.dp)
-                                            .clip(RoundedCornerShape(22.dp))
-                                            .background(colors.ink)
-                                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                                    ) {
-                                        Text(msg.text, color = colors.paper, fontSize = 15.sp, lineHeight = 22.sp)
-                                    }
+    Box(modifier = Modifier.fillMaxSize().padding(bottom = if (isImeVisible) 4.dp else 104.dp)) {
+        // 1. Scrollable message stream spanning full height behind the floating top bar
+        Box(modifier = Modifier.fillMaxSize().padding(bottom = 66.dp)) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 18.dp,
+                    end = 18.dp,
+                    top = if (showSearch) 128.dp else 76.dp,
+                    bottom = 14.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(messages, key = { it.id }) { msg ->
+                    when (msg) {
+                        is ChatMessage.User -> {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                Box(
+                                    modifier = Modifier
+                                        .widthIn(max = 285.dp)
+                                        .clip(RoundedCornerShape(22.dp))
+                                        .background(colors.ink)
+                                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                                ) {
+                                    Text(msg.text, color = colors.paper, fontSize = 15.sp, lineHeight = 22.sp)
                                 }
                             }
-                            is ChatMessage.Assistant -> {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    StartoVeilCard {
-                                        msg.parts.forEachIndexed { i, part ->
-                                            if (i > 0) Spacer(modifier = Modifier.height(10.dp))
-                                            when (part) {
-                                                is MessagePart.MarkdownText -> {
-                                                    val isLong = part.text.length > 220
+                        }
+                        is ChatMessage.Assistant -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                StartoVeilCard {
+                                    msg.parts.forEachIndexed { i, part ->
+                                        if (i > 0) Spacer(modifier = Modifier.height(10.dp))
+                                        when (part) {
+                                            is MessagePart.MarkdownText -> {
+                                                val isLong = part.text.length > 220
+                                                Text(
+                                                    text = part.text,
+                                                    color = colors.ink,
+                                                    fontSize = 15.sp,
+                                                    lineHeight = 23.sp,
+                                                    maxLines = if (isLong) 7 else Int.MAX_VALUE,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                if (isLong) {
+                                                    Spacer(modifier = Modifier.height(6.dp))
                                                     Text(
-                                                        text = part.text,
-                                                        color = colors.ink,
-                                                        fontSize = 15.sp,
-                                                        lineHeight = 23.sp,
-                                                        maxLines = if (isLong) 7 else Int.MAX_VALUE,
-                                                        overflow = TextOverflow.Ellipsis
+                                                        text = "查看更多",
+                                                        color = colors.cobalt,
+                                                        fontSize = 13.5.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        modifier = Modifier.clickable { expandedLongText = part.text }
                                                     )
-                                                    if (isLong) {
-                                                        Spacer(modifier = Modifier.height(6.dp))
-                                                        Text(
-                                                            text = "查看更多",
-                                                            color = colors.cobalt,
-                                                            fontSize = 13.5.sp,
-                                                            fontWeight = FontWeight.SemiBold,
-                                                            modifier = Modifier.clickable { expandedLongText = part.text }
-                                                        )
-                                                    }
                                                 }
-                                                is MessagePart.InlineCard -> RichCardView(
-                                                    card = part.richCard,
-                                                    onActionClick = { intent ->
+                                            }
+                                            is MessagePart.InlineCard -> RichCardView(
+                                                card = part.richCard,
+                                                onActionClick = { intent ->
+                                                    if (intent is ActionIntent.AskAgent) sendPrompt(intent.prompt)
+                                                    else onActionIntent(intent)
+                                                }
+                                            )
+                                            is MessagePart.Artifact -> {
+                                                Column(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(StartoRadius.InnerCard))
+                                                        .background(colors.cobaltSoft)
+                                                        .clickable { onOpenArtifact(part.ref) }
+                                                        .padding(14.dp)
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                    ) {
+                                                        Text("深度报告", color = colors.cobalt, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                                                        part.ref.readMinutes?.let {
+                                                            Text("约 $it 分钟阅读 ›", color = colors.cobalt, fontSize = 11.5.sp)
+                                                        }
+                                                    }
+                                                    Spacer(modifier = Modifier.height(4.dp))
+                                                    Text(part.ref.title, color = colors.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                                    Spacer(modifier = Modifier.height(3.dp))
+                                                    Text(part.ref.summary, color = colors.inkSecondary, fontSize = 12.5.sp)
+                                                }
+                                            }
+                                            else -> Unit
+                                        }
+                                    }
+                                }
+
+                                // Proactive routine attribution tag (matching TodayAI screenshot)
+                                val origin = msg.origin
+                                if (origin is MessageOrigin.ProactiveRoutine) {
+                                    Text(
+                                        text = "✦ 来自任务：${origin.routineTitle} ›",
+                                        color = colors.inkMuted,
+                                        fontSize = 12.sp,
+                                        modifier = Modifier.padding(start = 8.dp)
+                                    )
+                                }
+
+                                // Quick action pills below assistant bubble
+                                if (msg.quickActions.isNotEmpty()) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.padding(start = 4.dp)
+                                    ) {
+                                        msg.quickActions.forEach { act ->
+                                            Text(
+                                                text = act.label,
+                                                color = colors.ink,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(StartoRadius.Pill))
+                                                    .background(colors.cardSurfaceFallback)
+                                                    .border(BorderStroke(0.6.dp, colors.line), RoundedCornerShape(StartoRadius.Pill))
+                                                    .clickable {
+                                                        val intent = act.intent
                                                         if (intent is ActionIntent.AskAgent) sendPrompt(intent.prompt)
                                                     }
-                                                )
-                                                is MessagePart.Artifact -> {
-                                                    Column(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .clip(RoundedCornerShape(StartoRadius.InnerCard))
-                                                            .background(colors.cobaltSoft)
-                                                            .clickable { onOpenArtifact(part.ref) }
-                                                            .padding(14.dp)
-                                                    ) {
-                                                        Row(
-                                                            modifier = Modifier.fillMaxWidth(),
-                                                            horizontalArrangement = Arrangement.SpaceBetween
-                                                        ) {
-                                                            Text("深度报告", color = colors.cobalt, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                                                            part.ref.readMinutes?.let {
-                                                                Text("约 $it 分钟阅读 ›", color = colors.cobalt, fontSize = 11.5.sp)
-                                                            }
-                                                        }
-                                                        Spacer(modifier = Modifier.height(4.dp))
-                                                        Text(part.ref.title, color = colors.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                                                        Spacer(modifier = Modifier.height(3.dp))
-                                                        Text(part.ref.summary, color = colors.inkSecondary, fontSize = 12.5.sp)
-                                                    }
-                                                }
-                                                else -> Unit
-                                            }
-                                        }
-                                    }
-
-                                    // Proactive routine attribution tag (matching TodayAI screenshot)
-                                    val origin = msg.origin
-                                    if (origin is MessageOrigin.ProactiveRoutine) {
-                                        Text(
-                                            text = "✦ 来自任务：${origin.routineTitle} ›",
-                                            color = colors.inkMuted,
-                                            fontSize = 12.sp,
-                                            modifier = Modifier.padding(start = 8.dp)
-                                        )
-                                    }
-
-                                    // Quick action pills below assistant bubble
-                                    if (msg.quickActions.isNotEmpty()) {
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            modifier = Modifier.padding(start = 4.dp)
-                                        ) {
-                                            msg.quickActions.forEach { act ->
-                                                Text(
-                                                    text = act.label,
-                                                    color = colors.ink,
-                                                    fontSize = 13.sp,
-                                                    fontWeight = FontWeight.Medium,
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(StartoRadius.Pill))
-                                                        .background(colors.cardSurfaceFallback)
-                                                        .border(BorderStroke(0.6.dp, colors.line), RoundedCornerShape(StartoRadius.Pill))
-                                                        .clickable {
-                                                            val intent = act.intent
-                                                            if (intent is ActionIntent.AskAgent) sendPrompt(intent.prompt)
-                                                        }
-                                                        .padding(horizontal = 14.dp, vertical = 7.dp)
-                                                )
-                                            }
+                                                    .padding(horizontal = 14.dp, vertical = 7.dp)
+                                            )
                                         }
                                     }
                                 }
-                            }
-                        }
-                    }
-
-                    // Pending Interrupt (ClarifyQuestionCard or ApprovalPromptCard)
-                    thread?.pendingInterrupt?.let { interrupt ->
-                        item(key = interrupt.interruptId) {
-                            when (interrupt) {
-                                is AgentInterrupt.Clarify -> ClarifyQuestionCard(
-                                    question = interrupt.question,
-                                    onSubmit = { chosen ->
-                                        scope.launch {
-                                            agentChatPort.resumeInterrupt("main_timeline", interrupt.interruptId, chosen).collect()
-                                        }
-                                    }
-                                )
-                                is AgentInterrupt.Approval -> ApprovalPromptCard(
-                                    payload = interrupt.payload,
-                                    onApprove = {
-                                        scope.launch {
-                                            agentChatPort.resumeInterrupt("main_timeline", interrupt.interruptId, "已确认写入成长档案").collect()
-                                        }
-                                    },
-                                    onReject = {
-                                        scope.launch {
-                                            agentChatPort.resumeInterrupt("main_timeline", interrupt.interruptId, "已取消本次修改").collect()
-                                        }
-                                    }
-                                )
-                                is AgentInterrupt.DeviceTool -> Unit
-                            }
-                        }
-                    }
-
-                    // Minimal loading indicator (no verbose Reasoning/Thinking UI)
-                    if (thread?.status == RunStatus.RUNNING) {
-                        item {
-                            StartoVeilCard {
-                                Text("${agentName}正在整理…", color = colors.inkMuted, fontSize = 14.sp)
                             }
                         }
                     }
                 }
 
-                // Smart Auto-Scroll floating ↓ button
-                if (!isAtBottom && messages.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 20.dp, bottom = 12.dp)
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(colors.cardSurfaceFallback)
-                            .border(BorderStroke(0.8.dp, colors.line), CircleShape)
-                            .clickable {
-                                scope.launch {
-                                    listState.animateScrollToItem((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+                // Pending Interrupt (ClarifyQuestionCard or ApprovalPromptCard)
+                thread?.pendingInterrupt?.let { interrupt ->
+                    item(key = interrupt.interruptId) {
+                        when (interrupt) {
+                            is AgentInterrupt.Clarify -> ClarifyQuestionCard(
+                                question = interrupt.question,
+                                onSubmit = { chosen ->
+                                    scope.launch {
+                                        agentChatPort.resumeInterrupt("main_timeline", interrupt.interruptId, chosen).collect()
+                                    }
                                 }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("↓", color = colors.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            )
+                            is AgentInterrupt.Approval -> ApprovalPromptCard(
+                                payload = interrupt.payload,
+                                onApprove = {
+                                    scope.launch {
+                                        agentChatPort.resumeInterrupt("main_timeline", interrupt.interruptId, "已确认写入成长档案").collect()
+                                    }
+                                },
+                                onReject = {
+                                    scope.launch {
+                                        agentChatPort.resumeInterrupt("main_timeline", interrupt.interruptId, "已取消本次修改").collect()
+                                    }
+                                }
+                            )
+                            is AgentInterrupt.DeviceTool -> Unit
+                        }
+                    }
+                }
+
+                // Minimal loading indicator (no verbose Reasoning/Thinking UI)
+                if (thread?.status == RunStatus.RUNNING) {
+                    item {
+                        StartoVeilCard {
+                            Text("${agentName}正在整理…", color = colors.inkMuted, fontSize = 14.sp)
+                        }
                     }
                 }
             }
 
-            // Bottom composer bar (+ button + text field + send)
+            // Smart Auto-Scroll floating ↓ button
+            if (!isAtBottom && messages.size > 1) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 20.dp, bottom = 12.dp)
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(colors.cardSurfaceFallback)
+                        .border(BorderStroke(0.8.dp, colors.line), CircleShape)
+                        .clickable {
+                            scope.launch {
+                                listState.animateScrollToItem((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("↓", color = colors.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        // 2. Prototype floating top bar with soft warm-paper top fade scrim (#tab-chat::after)
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to colors.paper,
+                        0.68f to colors.paper.copy(alpha = 0.88f),
+                        1.0f to Color.Transparent
+                    )
+                )
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .clip(RoundedCornerShape(StartoRadius.Pill))
-                    .background(colors.cardSurfaceFallback)
-                    .border(BorderStroke(0.8.dp, colors.line), RoundedCornerShape(StartoRadius.Pill))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(colors.paperSecondary)
-                        .clickable { showPlusSheet = true },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("+", color = colors.ink, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-                }
-
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { input = it },
-                    placeholder = { Text("发消息给${agentName}…", color = colors.inkMuted, fontSize = 14.5.sp) },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.paper.copy(alpha = 0f),
-                        unfocusedBorderColor = colors.paper.copy(alpha = 0f)
-                    )
+                StartoCircleIconButton(
+                    icon = StartoIcon.GEAR,
+                    contentDescription = "设置",
+                    onClick = onOpenSettings
                 )
 
-                StartoPillButton(
-                    label = "发送",
-                    primary = true,
-                    enabled = input.isNotBlank(),
-                    onClick = {
-                        val t = input
-                        input = ""
-                        sendPrompt(t)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clickable { onOpenAgentProfile() }
+                ) {
+                    StartoAgentAvatar(size = 38.dp)
+                    Box(
+                        modifier = Modifier
+                            .offset(y = (-8).dp)
+                            .shadow(
+                                elevation = 4.dp,
+                                shape = RoundedCornerShape(StartoRadius.Pill),
+                                ambientColor = Color(0x1C161A2B),
+                                spotColor = Color(0x1C161A2B)
+                            )
+                            .clip(RoundedCornerShape(StartoRadius.Pill))
+                            .background(if (colors.isDark) Color(0xE6262C44) else Color(0xEBFFFFFF))
+                            .border(BorderStroke(0.6.dp, colors.glassRim), RoundedCornerShape(StartoRadius.Pill))
+                            .padding(horizontal = 12.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = agentName,
+                            color = colors.ink,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
+                }
+
+                StartoCircleIconButton(
+                    icon = StartoIcon.SEARCH,
+                    contentDescription = "搜索对话",
+                    onClick = { showSearch = !showSearch; if (!showSearch) searchQuery = "" }
+                )
+            }
+
+            if (showSearch) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(StartoRadius.Pill))
+                        .background(colors.cardSurfaceFallback)
+                        .border(BorderStroke(0.8.dp, colors.line), RoundedCornerShape(StartoRadius.Pill))
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        textStyle = TextStyle(color = colors.ink, fontSize = 14.sp),
+                        cursorBrush = SolidColor(colors.amber),
+                        modifier = Modifier.weight(1f),
+                        decorationBox = { inner ->
+                            if (searchQuery.isEmpty()) Text("搜索历史对话内容…", color = colors.inkMuted, fontSize = 14.sp)
+                            inner()
+                        }
+                    )
+                }
+            }
+        }
+
+        // 3. Prototype floating frosted pill composer (+ / 发送消息，或随手丢进来... / mic or .rb.ready send)
+        val composerShape = RoundedCornerShape(StartoRadius.Pill)
+        val hasText = input.isNotBlank()
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 6.dp)
+                .height(52.dp)
+                .shadow(
+                    elevation = 8.dp,
+                    shape = composerShape,
+                    ambientColor = Color(0x18161A2B),
+                    spotColor = Color(0x18161A2B)
+                )
+                .clip(composerShape)
+                .background(if (colors.isDark) Color(0xCC22273B) else Color(0xEBFFFFFF))
+                .border(BorderStroke(0.7.dp, colors.glassRim), composerShape)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .clickable { showPlusSheet = true },
+                contentAlignment = Alignment.Center
+            ) {
+                StartoVectorIcon(icon = StartoIcon.PLUS, tint = colors.ink, size = 19.dp)
+            }
+
+            BasicTextField(
+                value = input,
+                onValueChange = { input = it },
+                singleLine = true,
+                textStyle = TextStyle(color = colors.ink, fontSize = 15.sp),
+                cursorBrush = SolidColor(colors.amber),
+                modifier = Modifier.weight(1f),
+                decorationBox = { inner ->
+                    if (input.isEmpty()) {
+                        Text("发送消息，或随手丢进来...", color = colors.inkMuted, fontSize = 15.sp)
+                    }
+                    inner()
+                }
+            )
+
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(if (hasText) colors.ink else Color.Transparent)
+                    .clickable {
+                        if (hasText) {
+                            val t = input
+                            input = ""
+                            sendPrompt(t)
+                        } else {
+                            showPlusSheet = true
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                StartoVectorIcon(
+                    icon = if (hasText) StartoIcon.SEND else StartoIcon.MIC,
+                    tint = if (hasText) colors.paper else colors.ink,
+                    size = if (hasText) 16.dp else 19.dp
                 )
             }
         }
     }
 
-    // Plus attachment bottom sheet (matching prototype #plusSheet)
+    // 1:1 prototype #plusSheet: camera + photo hint grid + ActionEntries from AgentWorkspacePort
     if (showPlusSheet) {
         ModalBottomSheet(
             onDismissRequest = { showPlusSheet = false },
@@ -317,27 +471,89 @@ fun ChatScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 10.dp)
-                    .padding(bottom = 26.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 22.dp, vertical = 8.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("添加到对话", color = colors.ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif)
-                val quickActions = listOf(
-                    Triple("拍双选会海报 / 课设截图", "提取岗位要求或 STAR 项目亮点", "帮我把这张课程设计结构图整理成 STAR 经历描述"),
-                    Triple("上传 PDF 简历", "对照经历库检查差异，不直接覆盖", "帮我核对简历 v2 和经历库的差异，生成合并确认卡"),
-                    Triple("10 分钟轻量面试拷打", "只追问事实细节，不打分", "请针对我经历库里的「代码仓库问答 Agent」，用 10 分钟轻量追问帮我过一遍检索与切片细节"),
-                    Triple("投喂校园墙 / 私群线索", "提取要点并脱敏归档", "我想投喂一条校园墙/私群消息，帮我提取要点并脱敏归档")
-                )
-                quickActions.forEach { (title, sub, prompt) ->
-                    StartoChoiceCard(
-                        title = title,
-                        subtitle = sub,
-                        selected = false,
-                        onClick = {
-                            showPlusSheet = false
-                            sendPrompt(prompt)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("添加到对话", color = colors.ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text("全部照片", color = colors.cobalt, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                }
+
+                // Prototype .media-grid: left camera square + right photo hint card (from chat_plus ActionEntry)
+                val cameraEntry = plusEntries.firstOrNull { it.id == "plus_camera" }
+                val listEntries = plusEntries.filterNot { it.id == "plus_camera" }
+                if (cameraEntry != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(colors.cardSurfaceFallback)
+                                .border(BorderStroke(0.7.dp, colors.line), RoundedCornerShape(20.dp))
+                                .clickable {
+                                    showPlusSheet = false
+                                    if (cameraEntry.intent is ActionIntent.AskAgent) sendPrompt((cameraEntry.intent as ActionIntent.AskAgent).prompt)
+                                    else onActionIntent(cameraEntry.intent)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            StartoVectorIcon(icon = StartoIcon.CAMERA, tint = colors.ink, size = 24.dp)
                         }
-                    )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(72.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(colors.cardSurfaceFallback)
+                                .border(BorderStroke(0.7.dp, colors.line), RoundedCornerShape(20.dp))
+                                .padding(horizontal = 14.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Text(
+                                text = cameraEntry.subtitle.orEmpty(),
+                                color = colors.inkSecondary,
+                                fontSize = 12.5.sp,
+                                lineHeight = 18.sp
+                            )
+                        }
+                    }
+                }
+
+                listEntries.forEach { entry ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable {
+                                showPlusSheet = false
+                                if (entry.intent is ActionIntent.AskAgent) sendPrompt((entry.intent as ActionIntent.AskAgent).prompt)
+                                else onActionIntent(entry.intent)
+                            }
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        StartoVectorIcon(
+                            icon = com.starto.android.designsystem.asset.resolveStartoIcon(entry.iconKey),
+                            tint = colors.ink,
+                            size = 20.dp
+                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(entry.title, color = colors.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                            if (!entry.subtitle.isNullOrBlank()) {
+                                Text(entry.subtitle!!, color = colors.inkMuted, fontSize = 12.5.sp)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -363,6 +579,10 @@ fun ChatScreen(
     }
 }
 
+/**
+ * 1:1 reproduction of prototype Chat Clarify card:
+ * Prompt + "单选" + soft warm-beige rounded option rows with circular radio outline on the right + compact left "提交" pill.
+ */
 @Composable
 private fun ClarifyQuestionCard(
     question: ClarifyQuestion,
@@ -372,26 +592,56 @@ private fun ClarifyQuestionCard(
     var selected by remember { mutableStateOf<String?>(null) }
 
     StartoVeilCard {
-        Text(question.prompt, color = colors.ink, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp)
-        Text(if (question.multiSelect) "多选" else "单选 · 帮我确认一下", color = colors.inkMuted, fontSize = 12.sp)
-        Spacer(modifier = Modifier.height(10.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(question.prompt, color = colors.ink, fontSize = 15.5.sp, fontWeight = FontWeight.Medium, lineHeight = 23.sp)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(if (question.multiSelect) "多选" else "单选", color = colors.inkMuted, fontSize = 12.5.sp)
+        Spacer(modifier = Modifier.height(14.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             question.options.forEach { opt ->
-                StartoChoiceCard(
-                    title = opt,
-                    selected = selected == opt,
-                    onClick = { selected = opt }
-                )
+                val isSelected = selected == opt
+                val rowShape = RoundedCornerShape(18.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(rowShape)
+                        .background(
+                            if (isSelected) colors.cobaltSoft
+                            else if (colors.isDark) Color(0x14FFFFFF) else Color(0xFFF3EFE6)
+                        )
+                        .clickable { selected = opt }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(opt, color = colors.ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier
+                            .size(21.dp)
+                            .clip(CircleShape)
+                            .border(
+                                BorderStroke(if (isSelected) 6.dp else 1.4.dp, if (isSelected) colors.ink else colors.inkMuted),
+                                CircleShape
+                            )
+                    )
+                }
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
-        StartoPillButton(
-            label = "提交确认",
-            primary = true,
-            enabled = selected != null,
-            onClick = { selected?.let(onSubmit) },
-            modifier = Modifier.fillMaxWidth()
-        )
+        Spacer(modifier = Modifier.height(14.dp))
+        val canSubmit = selected != null
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(StartoRadius.Pill))
+                .background(if (canSubmit) colors.ink else if (colors.isDark) Color(0x22FFFFFF) else Color(0xFFE7E4DC))
+                .clickable(enabled = canSubmit) { selected?.let(onSubmit) }
+                .padding(horizontal = 22.dp, vertical = 9.dp)
+        ) {
+            Text(
+                text = "提交",
+                color = if (canSubmit) colors.paper else colors.inkMuted,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
     }
 }
 
@@ -461,15 +711,17 @@ fun ArtifactReaderOverlay(
         Text(artifact.title, color = colors.ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif, lineHeight = 32.sp)
         Text(artifact.summary, color = colors.inkSecondary, fontSize = 15.sp, lineHeight = 24.sp)
 
-        StartoVeilCard {
-            Text("核心拆解与准备清单", color = colors.cobalt, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "1. 重点突出「代码仓库问答 Agent」的 Tree-sitter 切片与 62%→84% 召回率提升。\n2. 补齐 Redis 缓存穿透/击穿/雪崩高频追问（错题本已有笔记）。\n3. 准备 1 个两周内可演示的真实部署案例，不编造高并发指标。",
-                color = colors.ink,
-                fontSize = 14.5.sp,
-                lineHeight = 23.sp
-            )
+        if (artifact.bodyMarkdown.isNotBlank()) {
+            StartoVeilCard {
+                Text("正文内容", color = colors.cobalt, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = artifact.bodyMarkdown,
+                    color = colors.ink,
+                    fontSize = 14.5.sp,
+                    lineHeight = 23.sp
+                )
+            }
         }
 
         OutlinedTextField(
